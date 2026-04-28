@@ -1,0 +1,23 @@
+{
+    "name": "VRPhoneUI.Editor",
+    "rootNamespace": "VRPhoneUI.Editor",
+    "references": [
+        "VRPhoneUI.Runtime",
+        "VRPhoneUI.SceneComponents",
+        "ScribanGen.Editor",
+        "Unity.TextMeshPro",
+        "VRC.Udon",
+        "VRC.SDKBase"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

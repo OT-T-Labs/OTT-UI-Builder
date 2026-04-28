@@ -1,0 +1,389 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using TMPro;
+
+using ScribanGen;
+namespace VRPhoneUI
+{
+    [CreateAssetMenu(menuName = "OTT Labs/UdonMQTT/VR Phone UI/Atlas Layout", fileName = "VRPhoneUIAtlasLayout")]
+    public class VRPhoneUIAtlasLayout : ScriptableObject
+    {
+        public int atlasWidth = 2048;
+        public int atlasHeight = 2048;
+
+        public Texture2D existingAtlasPreview;
+
+        [Tooltip("Filename for the generated .cs (extension optional). Class name will match the filename (without extension).")]
+        public string mainScriptFileName = "VRPhoneController.cs";
+        [Tooltip("Output folder for baked atlas and UdonCode assets.")]
+        public DefaultAsset outputFolder;
+        [Tooltip("Output folder for the generated .cs file(s). This should typically be inside the Assets folder to be included in the project. If left empty, files will be generated next to the atlas asset.")]
+        public DefaultAsset mainScriptOutputFolder;
+        [Tooltip("If true, a script will be generated during bake. Requires at least the main template to be assigned.")]
+        public bool generateScript = false;
+        [Tooltip("Main template for script generation. This is required if generateScript is true.")]
+        public ScribanTemplate mainScribanTemplate;
+        [Tooltip("Screen template. This is required for to be able to turn screens off")]
+        public ScribanTemplate screenScribanTemplate;
+        [Tooltip("Default button template. This is required if generateScript is true and at least one interactable of type Button is present.")]
+        public ScribanTemplate buttonScribanTemplate;
+        [Tooltip("Default input field template. This is required if generateScript is true and at least one interactable of type InputField is present.")]
+        public ScribanTemplate inputFieldScribanTemplate;
+        [Tooltip("Default output field template. This is required if generateScript is true and at least one interactable of type OutputField is present.")]
+        public ScribanTemplate outputFieldScribanTemplate;
+        [Tooltip("Default scroll vertical template. This is required if generateScript is true and at least one interactable of type ScrollVertical is present.")]
+        public ScribanTemplate scrollVerticalScribanTemplate;
+        [Tooltip("Default scroll horizontal template. This is required if generateScript is true and at least one interactable of type ScrollHorizontal is present.")]
+        public ScribanTemplate scrollHorizontalScribanTemplate;
+
+
+        [Tooltip("Material to assign to the render quad renderer during canvas build. Leave empty to keep the existing material.")]
+        public Material renderQuadMaterial;
+
+        public bool snapToGrid = true;
+        public int gridSize = 8;
+
+        [Header("Canvas Builder Mapping")]
+        [Tooltip("Name of the main screen. Used by Canvas Builder to resolve mainScreenIndex.")]
+        public string mainScreen = "Main Screen";
+
+        [Tooltip("Name of the call screen. Used by Canvas Builder to resolve callscreenIndex.")]
+        public string callScreen = "Main Screen";
+
+        [Tooltip("Name of the maintenance mode screen. Used by Canvas Builder to resolve maintenanceModeScreenIndex.")]
+        public string maintenanceModeScreen = "Maintenance Screen";
+
+        [Tooltip("Name of the maintenance mode frame. Used by Canvas Builder to resolve maintenanceModeFrameIndex.")]
+        public string maintenanceModeFrame = "Laden";
+
+        [Tooltip("Name of the phonebook screen. Used by Canvas Builder to resolve phonebookScreenIndex.")]
+        public string phonebookScreen = "Phonebook Screen";
+
+        [Tooltip("Name of the phonebook frame. Used by Canvas Builder to resolve phonebookFrameIndex.")]
+        public string phonebookFrame = "Phonebook";
+
+        [Tooltip("Name of the phonebook in-call frame. Used by Canvas Builder to resolve phonebookInCallFrameIndex.")]
+        public string phonebookInCallFrame = "InCall";
+
+        [Tooltip("Name of the credits screen. Used by Canvas Builder to resolve creditsScreenIndex.")]
+        public string creditsScreen = "Credits Screen";
+
+        [Tooltip("Name of the credits frame. Used by Canvas Builder to resolve creditsFrameIndex.")]
+        public string creditsFrame = "Credits";
+
+        [Header("Frame Selection")]
+        [Tooltip("Idle frame name. Used by Canvas Builder to resolve idleFrameIndex.")]
+        public string idleFrame = "Idle";
+
+        [Tooltip("Dialing frame name. Used by Canvas Builder to resolve dialingFrameIndex.")]
+        public string dialingFrame = "Outgoing Call";
+
+        [Tooltip("Incoming call frame name. Used by Canvas Builder to resolve incomingFrameIndex.")]
+        public string incomingFrame = "Incoming Call";
+
+        [Tooltip("In-call frame name. Used by Canvas Builder to resolve inCallFrameIndex.")]
+        public string inCallFrame = "Call Active";
+
+        [Tooltip("Call ended frame name. Used by Canvas Builder to resolve callEndedFrameIndex.")]
+        public string callEndedFrame = "Call Ended";
+
+        [Serializable]
+        public class Screen
+        {
+            public string name = "Screen1";
+
+            // --- Frames ---
+            // Each Frame is a separate baked output with its own layers + atlas placement.
+            public List<Frame> frames = new List<Frame>();
+
+            // --- Interactables (shared across frames) ---
+            public List<Interactable> interactables = new List<Interactable>();
+        }
+
+        [Serializable]
+        public class Frame
+        {
+            public string name = "Frame1";
+
+            // Placement inside the atlas (pixel space, origin bottom-left)
+            public RectInt atlasRectPx = new RectInt(0, 0, 512, 512);
+
+            public List<Layer> layers = new List<Layer>();
+        }
+
+        [Serializable]
+        public class Layer
+        {
+            public enum LayerSourceType
+            {
+                Texture,
+                Sprite,
+                Text,
+                ColorFill
+            }
+
+            public enum ColorFillMode { Solid, Gradient }
+            public enum GradientDirection { Horizontal, Vertical, DiagonalTLBR, DiagonalBLTR, Radial }
+
+            public string name;
+            public int order;
+            public bool enabled = true;
+            public bool locked = false;
+
+            public LayerSourceType sourceType = LayerSourceType.Texture;
+
+            // --- Texture source ---
+            public Texture2D texture;
+
+            // --- Sprite source ---
+            public Sprite sprite;
+
+            // --- Color Fill source ---
+            public Color solidColor = Color.black;
+            public ColorFillMode colorFillMode = ColorFillMode.Solid;
+            public GradientDirection gradientDirection = GradientDirection.Vertical;
+            public Gradient colorFillGradient = new Gradient();
+
+            // --- Tint (Texture and Sprite only; multiply-blend over the source pixels) ---
+            public Color tint = Color.white;
+            public bool useTintGradient = false;
+            public Gradient tintGradient = new Gradient();
+            public GradientDirection tintGradientDirection = GradientDirection.Vertical;
+
+            // --- Text source ---
+            [Serializable]
+            public class TextSource
+            {
+                public string text = "Hello";
+                public TMP_FontAsset font;
+                public FontStyles fontStyle = FontStyles.Normal;
+
+                public bool autoSize = false;
+                public int fontSize = 32;
+                public int minSize = 12;
+                public int maxSize = 64;
+        
+                public Color color = Color.white;
+                public TextAlignmentOptions alignment = TextAlignmentOptions.Center;
+                public bool wordWrap = true;
+        
+                public Vector2 padding = Vector2.zero;
+            }
+        
+            public TextSource textSource = new TextSource();
+        
+            // placement inside frame
+            public RectInt rectPx = new RectInt(0,0,128,128);
+
+            // --- Transform ---
+            public float rotationDeg = 0f;
+            public int repeatX = 1;
+            public int repeatY = 1;
+            public int repeatSpacingX = 0;
+            public int repeatSpacingY = 0;
+
+            // --- Clip mask (Texture and Sprite only) ---
+            public bool clipToRect = false;
+            public RectInt clipRectPx = new RectInt(0, 0, 128, 128);
+
+            // --- Color Fill options ---
+            // When true the fill only paints over pixels that are already opaque and
+            // preserves the destination alpha (RGB-only blend).
+            public bool preserveAlpha = false;
+        }
+
+
+    [Serializable]
+    public class Interactable
+    {
+    public string name = "Interactable1";
+
+    public enum InteractableType
+    {
+        Button,
+        InputField,
+        OutputField,
+        ScrollVertical,
+        ScrollHorizontal
+    }
+
+        public InteractableType type;
+    
+        public string screenName = ""; // reference only
+    
+        // Button routing value (still useful for buttons)
+        public string value = "";
+    
+        [Tooltip("Preferred: assign a ScribanTemplate (.sbn). A binding will be generated automatically at bake time.")]
+        public ScribanTemplate scribanTemplate;
+    
+        // Area inside the screen rect (pixel space, origin bottom-left)
+        public RectInt rectPx = new RectInt(0, 0, 128, 128);
+    
+        public bool enabled = true;
+        public bool locked = false;
+    
+        // ✅ NEW: type-specific settings payload
+        [SerializeReference] public InteractableOptions options;
+    
+        // Optional helper to keep options in sync (call from your editor tooling when type changes)
+        public void EnsureOptionsType()
+        {
+            if (options == null || !options.IsCompatible(type))
+            {
+                options = InteractableOptions.CreateDefault(type);
+            }
+        }
+    }
+    [Serializable]
+    public abstract class InteractableOptions
+    {
+        public abstract bool IsCompatible(Interactable.InteractableType t);
+    
+        public static InteractableOptions CreateDefault(Interactable.InteractableType t)
+        {
+            switch (t)
+            {
+                case Interactable.InteractableType.Button:          return new ButtonOptions();
+                case Interactable.InteractableType.InputField:      return new TMPInputFieldOptions();
+                case Interactable.InteractableType.OutputField:     return new TMPOutputFieldOptions();
+                case Interactable.InteractableType.ScrollVertical:  return new ScrollOptions { vertical = true };
+                case Interactable.InteractableType.ScrollHorizontal:return new ScrollOptions { vertical = false };
+                default:                                            return null;
+            }
+        }
+    }
+
+    [Serializable]
+    public class ButtonOptions : InteractableOptions
+    {
+        // Placeholder for future (e.g. long-press, sound id, etc.)
+        public override bool IsCompatible(Interactable.InteractableType t) => t == Interactable.InteractableType.Button;
+    }
+
+    [Serializable]
+    public class TMPTextStyle
+    {
+        [Header("Main Settings")]
+        public TMP_FontAsset fontAsset;
+        public Material materialPreset;
+        public FontStyles fontStyle = FontStyles.Normal;
+        public float fontSize = 14f;
+        public bool autoSize = false;
+        public float fontSizeMin = 10f;
+        public float fontSizeMax = 36f;
+        public Color vertexColor = Color.white;
+    
+        [Header("Alignment / Layout")]
+        public TextAlignmentOptions alignment = TextAlignmentOptions.MidlineLeft;
+        public bool wordWrapping = true;
+        public TextOverflowModes overflow = TextOverflowModes.Truncate;
+    
+        [Header("Mapping")]
+        public TextureMappingOptions horizontalMapping = TextureMappingOptions.Character;
+        public TextureMappingOptions verticalMapping = TextureMappingOptions.Character;
+    
+        [Header("Extra Settings")]
+        public Vector4 margins = Vector4.zero; // Left, Top, Right, Bottom
+        public bool richText = true;
+        public bool raycastTarget = false;
+        public bool maskable = true;
+        public bool parseEscapeCharacters = true;
+        public bool visibleDescender = true;
+    
+        public TMP_SpriteAsset spriteAsset;
+        public TMP_StyleSheet styleSheet;
+    
+        public bool kerning = true;
+        public bool extraPadding = false;
+    }
+
+    [Flags]
+    public enum InputFieldTriggerFlags
+    {
+        None           = 0,
+        OnEndEdit      = 1 << 0,
+        OnSelect       = 1 << 1,
+        OnDeselect     = 1 << 2,
+        OnValueChanged = 1 << 3,
+    }
+
+    [Flags]
+    public enum OutputFieldTriggerFlags
+    {
+        None       = 0,
+        OnSelect   = 1 << 0,
+        OnDeselect = 1 << 1,
+    }
+
+    [Serializable]
+    public class TMPInputFieldOptions : InteractableOptions
+    {
+        public override bool IsCompatible(Interactable.InteractableType t) => t == Interactable.InteractableType.InputField;
+
+        [Header("Trigger")]
+        [Tooltip("Which TMP_InputField events fire SendCustomEvent on the Udon script. Multiple may be selected.")]
+        public InputFieldTriggerFlags triggers = InputFieldTriggerFlags.OnEndEdit;
+
+        [Header("Input Behaviour")]
+        public bool interactable = true;
+        public bool readOnly = false;
+        public int characterLimit = 0;
+        public int lineLimit = 0;
+        public TMP_InputField.ContentType contentType = TMP_InputField.ContentType.Standard;
+        public TMP_InputField.LineType lineType = TMP_InputField.LineType.SingleLine;
+
+        [Header("Defaults")]
+        public string initialText = "";
+        public string placeholderText = "";
+
+        [Header("Selection")]
+        public Color selectionColor = new Color(0.659f, 0.808f, 1f, 0.502f);
+
+        [Header("Text Style")]
+        public TMPTextStyle textStyle = new TMPTextStyle();
+
+        [Header("Placeholder Style")]
+        public TMPTextStyle placeholderStyle = new TMPTextStyle { vertexColor = new Color(1f, 1f, 1f, 0.5f), fontStyle = FontStyles.Italic };
+    }
+
+    [Serializable]
+    public class TMPOutputFieldOptions : InteractableOptions
+    {
+        public override bool IsCompatible(Interactable.InteractableType t) => t == Interactable.InteractableType.OutputField;
+
+        [Header("Trigger")]
+        [Tooltip("Which TMP_InputField events fire SendCustomEvent on the Udon script. None = no event binding.")]
+        public OutputFieldTriggerFlags triggers = OutputFieldTriggerFlags.None;
+
+        [Header("Output Behaviour")]
+        public bool interactable = false;
+        public bool readOnly = true;
+        public int characterLimit = 0;
+        public int lineLimit = 0;
+        public TMP_InputField.ContentType contentType = TMP_InputField.ContentType.Standard;
+        public TMP_InputField.LineType lineType = TMP_InputField.LineType.MultiLineNewline;
+        public string initialText = "";
+
+        [Header("Selection")]
+        public Color selectionColor = new Color(0.659f, 0.808f, 1f, 0.502f);
+
+        [Header("Text Style")]
+        public TMPTextStyle textStyle = new TMPTextStyle();
+    }
+
+    [Serializable]
+    public class ScrollOptions : InteractableOptions
+    {
+        public bool vertical = true;
+        public float defaultValue01 = 0.5f;
+    
+        public override bool IsCompatible(Interactable.InteractableType t)
+            => t == Interactable.InteractableType.ScrollVertical || t == Interactable.InteractableType.ScrollHorizontal;
+    }
+
+        public List<Screen> screens = new List<Screen>();
+    }
+}

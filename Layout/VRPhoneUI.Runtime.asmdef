@@ -1,0 +1,21 @@
+{
+    "name": "VRPhoneUI.Runtime",
+    "rootNamespace": "VRPhoneUI",
+    "references": [
+        "ScribanGen.Editor",
+        "UdonSharp.Editor",
+        "VRC.Udon",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
