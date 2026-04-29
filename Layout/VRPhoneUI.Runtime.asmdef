@@ -3,8 +3,6 @@
     "rootNamespace": "VRPhoneUI",
     "references": [
         "ScribanGen.Editor",
-        "UdonSharp.Editor",
-        "VRC.Udon",
         "Unity.TextMeshPro"
     ],
     "includePlatforms": [

@@ -5,9 +5,7 @@
         "VRPhoneUI.Runtime",
         "VRPhoneUI.SceneComponents",
         "ScribanGen.Editor",
-        "Unity.TextMeshPro",
-        "VRC.Udon",
-        "VRC.SDKBase"
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

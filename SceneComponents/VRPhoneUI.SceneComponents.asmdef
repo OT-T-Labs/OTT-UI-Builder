@@ -1,9 +1,7 @@
 {
     "name": "VRPhoneUI.SceneComponents",
     "rootNamespace": "VRPhoneUI",
-    "references": [
-        "Unity.TextMeshPro"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
