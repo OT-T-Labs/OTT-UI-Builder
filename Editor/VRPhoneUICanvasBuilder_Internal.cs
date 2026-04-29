@@ -455,7 +455,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
             screenCenterWorld = scw;
             // Use Cross(faceRight, faceUp) as the LookRotation forward rather than faceForward
             // directly. faceForward always points outward (for the canvas offset), but when the
-            // renderer has a handedness flip (e.g. Y=180°), faceRight was negated to match t.right,
+            // renderer has a handedness flip (e.g. Y=180deg), faceRight was negated to match t.right,
             // so Cross(faceRight, faceUp) correctly produces an inward-pointing LookRotation
             // forward, giving the canvas the right-hand or left-hand rotation to match.
             faceRot = Quaternion.LookRotation(Vector3.Cross(fr, fu).normalized, fu);
@@ -500,7 +500,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         {
             if (col.isTrigger) continue;
             if (logVerbose)
-                Debug.Log($"[VRPhoneUICanvasBuilder] Removed collider '{col.GetType().Name}' on render quad '{renderQuadRenderer.gameObject.name}' — it would interfere with VRC_UIShape.", renderQuadRenderer.gameObject);
+                Debug.Log($"[VRPhoneUICanvasBuilder] Removed collider '{col.GetType().Name}' on render quad '{renderQuadRenderer.gameObject.name}' -- it would interfere with VRC_UIShape.", renderQuadRenderer.gameObject);
             Undo.DestroyObjectImmediate(col);
         }
 
@@ -1630,7 +1630,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         return udon;
     }
 
-    // Cached VRChat UI material — reused across all Image components in a build pass.
+    // Cached VRChat UI material -- reused across all Image components in a build pass.
     private static Material s_vrcUIMaterial;
 
     private static Material GetVRCUIMaterial()
@@ -1924,13 +1924,13 @@ internal static class VRPhoneUICanvasBuilder_Internal
             var triggerProp = so.FindProperty(propName);
             if (triggerProp == null)
             {
-                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Could not find TMP_InputField serialized property '{propName}' — skipping.", input);
+                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Could not find TMP_InputField serialized property '{propName}' -- skipping.", input);
                 continue;
             }
             var calls = triggerProp.FindPropertyRelative("m_PersistentCalls.m_Calls");
             if (calls == null)
             {
-                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Could not find persistent calls array on '{propName}' — skipping.", input);
+                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Could not find persistent calls array on '{propName}' -- skipping.", input);
                 continue;
             }
             calls.InsertArrayElementAtIndex(0);
@@ -1979,7 +1979,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
                 return new Vector2(w, h);
         }
 
-        // Fallback: bounds × scale (reliable for axis-aligned quads with no UVs).
+        // Fallback: bounds x scale (reliable for axis-aligned quads with no UVs).
         MeshFilter mf = r.GetComponent<MeshFilter>();
         if (mf != null && mf.sharedMesh != null)
         {
@@ -2080,15 +2080,15 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
         // Gram-Schmidt: ensure dvN is orthogonal to duN.
         dvN -= Vector3.Dot(dvN, duN) * duN;
-        if (dvN.sqrMagnitude < 0.01f) return false; // dU ∥ dV — degenerate UV layout
+        if (dvN.sqrMagnitude < 0.01f) return false; // dU || dV -- degenerate UV layout
         dvN = dvN.normalized;
 
         Vector3 normal = Vector3.Cross(duN, dvN).normalized;
 
         // Pick the object transform axis most aligned with the computed normal.
-        // The screen can be in any local plane (XY → normal≈t.forward, XZ → normal≈t.up,
-        // YZ → normal≈t.right). Using t.forward alone fails when t.forward is IN the screen
-        // plane (dot ≈ 0), making the sign arbitrary. The best-aligned axis is always
+        // The screen can be in any local plane (XY -> normal~t.forward, XZ -> normal~t.up,
+        // YZ -> normal~t.right). Using t.forward alone fails when t.forward is IN the screen
+        // plane (dot ~ 0), making the sign arbitrary. The best-aligned axis is always
         // well-defined and points outward (away from the phone body toward the player).
         Vector3 hint  = t.forward;
         float   dotF  = Mathf.Abs(Vector3.Dot(normal, t.forward));
@@ -2106,10 +2106,10 @@ internal static class VRPhoneUICanvasBuilder_Internal
         faceForward = normal;
 
         // If the renderer's local right axis (t.right) is anti-aligned with our computed
-        // faceRight, the renderer has a handedness flip (e.g. Y=180° rotation) that the
+        // faceRight, the renderer has a handedness flip (e.g. Y=180deg rotation) that the
         // UV Jacobian alone doesn't capture. Negate faceRight so the canvas X axis matches
         // the renderer's handedness. faceForward (the outward normal) is intentionally NOT
-        // negated here — it is kept pointing outward so that canvasForwardOffsetMeters works
+        // negated here -- it is kept pointing outward so that canvasForwardOffsetMeters works
         // in the expected direction. The rotation forward is derived from Cross(faceRight, faceUp)
         // in BuildFromRoot, which automatically accounts for the negated faceRight.
         if (Vector3.Dot(faceRight, t.right) < 0)

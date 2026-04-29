@@ -225,7 +225,7 @@ namespace VRPhoneUI
         public bool enabled = true;
         public bool locked = false;
     
-        // ✅ NEW: type-specific settings payload
+        // [x] NEW: type-specific settings payload
         [SerializeReference] public InteractableOptions options;
     
         // Optional helper to keep options in sync (call from your editor tooling when type changes)

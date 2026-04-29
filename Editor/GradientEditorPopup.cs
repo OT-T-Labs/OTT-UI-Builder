@@ -6,12 +6,12 @@ using UnityEngine;
 
 namespace VRPhoneUI.Editor
 {
-    // ── Unity internal preset-library bridge ─────────────────────────────────
+    // -- Unity internal preset-library bridge ---------------------------------
     // Diagnostics revealed:
-    //   GetLibrary[T](ScriptableObjectSaveLoadHelper<T>, string path)  — loads existing file
-    //   CreateLibrary[T](ScriptableObjectSaveLoadHelper<T>, string path) — creates new file
-    //   SaveLibrary[T](ScriptableObjectSaveLoadHelper<T>, T lib, string path) — persists changes
-    // File lives at Library/GradientPresets.gradients — same as Unity's built-in picker.
+    //   GetLibrary[T](ScriptableObjectSaveLoadHelper<T>, string path)  -- loads existing file
+    //   CreateLibrary[T](ScriptableObjectSaveLoadHelper<T>, string path) -- creates new file
+    //   SaveLibrary[T](ScriptableObjectSaveLoadHelper<T>, T lib, string path) -- persists changes
+    // File lives at Library/GradientPresets.gradients -- same as Unity's built-in picker.
     internal static class GradientPresetBridge
     {
         static readonly Assembly    s_Asm        = typeof(EditorWindow).Assembly;
@@ -23,7 +23,7 @@ namespace VRPhoneUI.Editor
         const string k_Path = "Library/GradientPresets";
         static readonly BindingFlags k_BF = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        // ── Cached helper ────────────────────────────────────────────────────
+        // -- Cached helper ----------------------------------------------------
         static object s_Helper;
         static object Helper()
         {
@@ -38,7 +38,7 @@ namespace VRPhoneUI.Editor
             return s_Helper;
         }
 
-        // ── Cached method infos ──────────────────────────────────────────────
+        // -- Cached method infos ----------------------------------------------
         static MethodInfo s_GetLib, s_CreateLib, s_SaveLib;
         static void CacheMethods()
         {
@@ -54,13 +54,13 @@ namespace VRPhoneUI.Editor
             }
         }
 
-        // ── Manager singleton ────────────────────────────────────────────────
+        // -- Manager singleton ------------------------------------------------
         static object Manager =>
             s_ManType?.GetProperty("instance",
                 BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy)
                      ?.GetValue(null);
 
-        // ── GetLibrary: load existing, fall back to CreateLibrary ────────────
+        // -- GetLibrary: load existing, fall back to CreateLibrary ------------
         static object GetLibrary()
         {
             CacheMethods();
@@ -76,12 +76,12 @@ namespace VRPhoneUI.Editor
             }
             catch { }
 
-            // File doesn't exist yet — create it (also writes the .gradients file).
+            // File doesn't exist yet -- create it (also writes the .gradients file).
             try { return s_CreateLib?.Invoke(man, new object[] { helper, k_Path }); }
             catch { return null; }
         }
 
-        // ── SaveLibrary ──────────────────────────────────────────────────────
+        // -- SaveLibrary ------------------------------------------------------
         static void SaveLibrary(object lib)
         {
             CacheMethods();
@@ -92,7 +92,7 @@ namespace VRPhoneUI.Editor
             catch { }
         }
 
-        // ── Library method helpers ───────────────────────────────────────────
+        // -- Library method helpers -------------------------------------------
         static readonly Dictionary<string, MethodInfo> s_LibMethods = new Dictionary<string, MethodInfo>();
         static MethodInfo LibMethod(string name)
         {
@@ -113,7 +113,7 @@ namespace VRPhoneUI.Editor
             try { LibMethod(method)?.Invoke(lib, args); } catch { }
         }
 
-        // ── Public API ───────────────────────────────────────────────────────
+        // -- Public API -------------------------------------------------------
         public static bool IsAvailable =>
             s_LibType != null && s_ManType != null && s_HelperOpen != null && s_SaveType != null;
 
@@ -144,7 +144,7 @@ namespace VRPhoneUI.Editor
         }
     }
 
-    // ── Gradient editor popup window ─────────────────────────────────────────
+    // -- Gradient editor popup window -----------------------------------------
     public class GradientEditorPopup : EditorWindow
     {
         private Gradient      _gradient;
@@ -153,7 +153,7 @@ namespace VRPhoneUI.Editor
         private Vector2       _scroll;
         private Vector2       _presetScroll;
 
-        // ── Open ─────────────────────────────────────────────────────────────
+        // -- Open -------------------------------------------------------------
         public static GradientEditorPopup Open(Rect screenRect, Gradient gradient, System.Action onChanged)
         {
             // Close any existing instance.
@@ -171,7 +171,7 @@ namespace VRPhoneUI.Editor
             return win;
         }
 
-        // ── Hex sync ─────────────────────────────────────────────────────────
+        // -- Hex sync ---------------------------------------------------------
         private void SyncHexFields()
         {
             var keys = _gradient.colorKeys;
@@ -180,7 +180,7 @@ namespace VRPhoneUI.Editor
                 _hexFields[i] = ColorUtility.ToHtmlStringRGB(keys[i].color);
         }
 
-        // ── GUI ──────────────────────────────────────────────────────────────
+        // -- GUI --------------------------------------------------------------
         private void OnGUI()
         {
             if (_gradient == null) { Close(); return; }
@@ -216,7 +216,7 @@ namespace VRPhoneUI.Editor
             EditorGUILayout.Space(4);
         }
 
-        // ── Color stops ───────────────────────────────────────────────────────
+        // -- Color stops -------------------------------------------------------
         private void DrawColorStops()
         {
             EditorGUILayout.LabelField("Color Stops", EditorStyles.boldLabel);
@@ -231,7 +231,7 @@ namespace VRPhoneUI.Editor
                     float newT = Mathf.Clamp01(EditorGUILayout.FloatField(k.time, GUILayout.Width(44)));
                     if (!Mathf.Approximately(newT, k.time)) { k.time = newT; dirty = true; }
 
-                    // Color swatch — RGB only (alpha lives in alpha stops).
+                    // Color swatch -- RGB only (alpha lives in alpha stops).
                     Color newC = EditorGUILayout.ColorField(GUIContent.none, k.color, true, false, false, GUILayout.Width(38));
                     if (newC != k.color)
                     {
@@ -261,7 +261,7 @@ namespace VRPhoneUI.Editor
                     GUILayout.FlexibleSpace();
 
                     using (new EditorGUI.DisabledScope(keys.Count <= 2))
-                        if (GUILayout.Button("×", GUILayout.Width(22))) { keys.RemoveAt(i); dirty = true; break; }
+                        if (GUILayout.Button("x", GUILayout.Width(22))) { keys.RemoveAt(i); dirty = true; break; }
 
                     keys[i] = k;
                 }
@@ -278,7 +278,7 @@ namespace VRPhoneUI.Editor
             if (dirty) { _gradient.SetKeys(keys.ToArray(), _gradient.alphaKeys); SyncHexFields(); NotifyChanged(); }
         }
 
-        // ── Alpha stops ───────────────────────────────────────────────────────
+        // -- Alpha stops -------------------------------------------------------
         private void DrawAlphaStops()
         {
             EditorGUILayout.LabelField("Alpha Stops", EditorStyles.boldLabel);
@@ -293,12 +293,12 @@ namespace VRPhoneUI.Editor
                     float newT = Mathf.Clamp01(EditorGUILayout.FloatField(k.time, GUILayout.Width(44)));
                     if (!Mathf.Approximately(newT, k.time)) { k.time = newT; dirty = true; }
 
-                    EditorGUILayout.LabelField("α", GUILayout.Width(14));
+                    EditorGUILayout.LabelField("alpha", GUILayout.Width(14));
                     float newA = EditorGUILayout.Slider(k.alpha, 0f, 1f);
                     if (!Mathf.Approximately(newA, k.alpha)) { k.alpha = newA; dirty = true; }
 
                     using (new EditorGUI.DisabledScope(keys.Count <= 2))
-                        if (GUILayout.Button("×", GUILayout.Width(22))) { keys.RemoveAt(i); dirty = true; break; }
+                        if (GUILayout.Button("x", GUILayout.Width(22))) { keys.RemoveAt(i); dirty = true; break; }
 
                     keys[i] = k;
                 }
@@ -315,7 +315,7 @@ namespace VRPhoneUI.Editor
             if (dirty) { _gradient.SetKeys(_gradient.colorKeys, keys.ToArray()); NotifyChanged(); }
         }
 
-        // ── Preset swatch strip ───────────────────────────────────────────────
+        // -- Preset swatch strip -----------------------------------------------
         private void DrawPresetBar()
         {
             if (!GradientPresetBridge.IsAvailable)
@@ -393,7 +393,7 @@ namespace VRPhoneUI.Editor
             }
         }
 
-        // ── Helpers ──────────────────────────────────────────────────────────
+        // -- Helpers ----------------------------------------------------------
         private void NotifyChanged() { _onChanged?.Invoke(); Repaint(); }
 
         internal static void DrawGradientBar(Rect r, Gradient g)

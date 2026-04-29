@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,7 +83,7 @@ namespace VRPhoneUI.Editor
                 _sceneRef.canvasRoot = found;
                 EditorUtility.SetDirty(_sceneRef);
             }
-            // Canvas root must be assigned manually — auto-creation removed to avoid
+            // Canvas root must be assigned manually -- auto-creation removed to avoid
             // placing it in the wrong location (e.g. the user already has a canvas GameObject).
         }
 
@@ -128,7 +128,7 @@ namespace VRPhoneUI.Editor
                 controllerChild = childGo.transform;
             }
 
-            // Use UdonSharpUndo.AddComponent when available — it calls RunBehaviourSetupWithUndo
+            // Use UdonSharpUndo.AddComponent when available -- it calls RunBehaviourSetupWithUndo
             // which synchronously creates the companion UdonBehaviour. Falling back to plain
             // Undo.AddComponent means the UdonBehaviour won't exist until UdonSharp compiles async.
             Component added = AddUdonSharpComponent(controllerChild.gameObject, scriptType);
@@ -147,10 +147,10 @@ namespace VRPhoneUI.Editor
             if (_sceneRef == null) return;
 
             var scriptLayout = _sceneRef.atlasLayout is VRPhoneUIAtlasLayout sl ? sl : layout;
-            if (scriptLayout == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] No layout assigned — bake atlas first."); return; }
+            if (scriptLayout == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] No layout assigned -- bake atlas first."); return; }
 
             var monoScript = ResolveMainScript(scriptLayout);
-            if (monoScript == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Controller script not found — bake atlas first to generate it."); return; }
+            if (monoScript == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Controller script not found -- bake atlas first to generate it."); return; }
 
             var scriptType = monoScript.GetClass();
             if (scriptType == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Could not resolve controller script type."); return; }
@@ -226,7 +226,7 @@ namespace VRPhoneUI.Editor
                 if (canvas == null) canvas = canvasRoot.GetComponentInChildren<Canvas>(true);
             }
 
-            // UdonBehaviour is a wrapper — its own GetFields() returns none of the UdonSharp
+            // UdonBehaviour is a wrapper -- its own GetFields() returns none of the UdonSharp
             // script fields. Resolve the UdonSharpBehaviour proxy on the same GO so that
             // reflection and SerializedObject both target the script component.
             var udonSharpBase = AppDomain.CurrentDomain.GetAssemblies()
@@ -376,7 +376,7 @@ namespace VRPhoneUI.Editor
             // Always re-link references on the controller (handles already-existing controllers).
             LinkControllerReferences(_sceneRef.targetScreenController, _sceneRef.renderQuadRenderer, _sceneRef.canvasRoot, _sceneRef.mqttManager, _sceneRef.connectionId, _sceneRef.mqttTopicPrefix);
 
-            // Capture GO before build: the builder may swap Transform→RectTransform on the
+            // Capture GO before build: the builder may swap Transform->RectTransform on the
             // canvas root, which destroys the Transform component and invalidates the stored ref.
             var canvasRootGO = _sceneRef.canvasRoot != null ? _sceneRef.canvasRoot.gameObject : null;
 
@@ -580,7 +580,7 @@ namespace VRPhoneUI.Editor
                 .FirstOrDefault(t => t != null);
             if (udonType == null || udonType.IsInstanceOfType(controller)) return;
 
-            // Already has a UdonBehaviour companion — nothing to do.
+            // Already has a UdonBehaviour companion -- nothing to do.
             if (controller.gameObject.GetComponent(udonType) != null) return;
 
             var udonSharpBase = AppDomain.CurrentDomain.GetAssemblies()
@@ -594,7 +594,7 @@ namespace VRPhoneUI.Editor
             if (proxy == null) return;
 
             // Namespace is UdonSharpEditor (not UdonSharp.Editor).
-            // RunBehaviourSetupWithUndo is internal — use NonPublic to reach it.
+            // RunBehaviourSetupWithUndo is internal -- use NonPublic to reach it.
             var utilType = AppDomain.CurrentDomain.GetAssemblies()
                 .Select(a => a.GetType("UdonSharpEditor.UdonSharpEditorUtility", throwOnError: false))
                 .FirstOrDefault(t => t != null);
@@ -613,7 +613,7 @@ namespace VRPhoneUI.Editor
             // UdonSharp will link it on next compile / Re-normalize).
             if (controller.gameObject.GetComponent(udonType) == null)
             {
-                Debug.LogWarning("[VRPhoneUIAtlasLayoutWindow] RunBehaviourSetupWithUndo did not produce a UdonBehaviour — adding one directly. Press Re-normalize after UdonSharp compiles.");
+                Debug.LogWarning("[VRPhoneUIAtlasLayoutWindow] RunBehaviourSetupWithUndo did not produce a UdonBehaviour -- adding one directly. Press Re-normalize after UdonSharp compiles.");
                 Undo.AddComponent(controller.gameObject, udonType);
             }
         }
@@ -677,7 +677,7 @@ namespace VRPhoneUI.Editor
 
             if (!layout)
             {
-                EditorGUILayout.HelpBox("Create a layout asset: Assets → Create → VRPhoneUI → Atlas Layout", MessageType.Info);
+                EditorGUILayout.HelpBox("Create a layout asset: Assets -> Create -> VRPhoneUI -> Atlas Layout", MessageType.Info);
                 return;
             }
 
@@ -737,7 +737,7 @@ namespace VRPhoneUI.Editor
                         if (CanBuildCanvas())
                             RunCanvasBuilder();
                         else
-                            Debug.LogWarning("Bake All: skipped canvas rebuild — scene references are incomplete.");
+                            Debug.LogWarning("Bake All: skipped canvas rebuild -- scene references are incomplete.");
                     }
                 }
 
@@ -802,7 +802,7 @@ namespace VRPhoneUI.Editor
 
         private void DrawSettingsTab()
         {
-            // ── Atlas ────────────────────────────────────────────────────
+            // -- Atlas ----------------------------------------------------
             EditorGUILayout.LabelField("Atlas", EditorStyles.boldLabel);
 
             layout.atlasWidth = EditorGUILayout.IntPopup(
@@ -834,7 +834,7 @@ namespace VRPhoneUI.Editor
 
             DrawSectionSeparator();
 
-            // ── Script Generation ────────────────────────────────────────
+            // -- Script Generation ----------------------------------------
             EditorGUILayout.LabelField("Script Generation", EditorStyles.boldLabel);
 
             layout.generateScript = EditorGUILayout.Toggle(
@@ -904,7 +904,7 @@ namespace VRPhoneUI.Editor
 
             DrawSectionSeparator();
 
-            // ── Scene Setup ──────────────────────────────────────────────
+            // -- Scene Setup ----------------------------------------------
             EditorGUILayout.LabelField("Scene Setup", EditorStyles.boldLabel);
 
             LoadBuilderPrefs();
@@ -937,7 +937,7 @@ namespace VRPhoneUI.Editor
                 {
                     EditorGUILayout.HelpBox(
                         "No Screen Scene Ref selected. Attach a VRPhoneUICanvasBuilder component " +
-                        "(via Add Component → OT&T Labs → VRPhone → Screen Scene Ref) to a scene object for each screen.",
+                        "(via Add Component -> OT&T Labs -> VRPhone -> Screen Scene Ref) to a scene object for each screen.",
                         MessageType.Warning
                     );
                     if (GUILayout.Button("Add to Selected", GUILayout.Width(110), GUILayout.Height(38)))
@@ -1067,7 +1067,7 @@ namespace VRPhoneUI.Editor
 
             DrawSectionSeparator();
 
-            // ── Bake / Build ─────────────────────────────────────────────
+            // -- Bake / Build ---------------------------------------------
             EditorGUILayout.LabelField("Bake / Build", EditorStyles.boldLabel);
 
             layout.outputFolder = (DefaultAsset)EditorGUILayout.ObjectField("Output Folder", layout.outputFolder, typeof(DefaultAsset), false);
@@ -1140,7 +1140,7 @@ namespace VRPhoneUI.Editor
             if (bakeBlocked)
                 EditorGUILayout.HelpBox("Output Folder must be set to bake the atlas.", MessageType.Warning);
             if (canvasBlocked)
-                EditorGUILayout.HelpBox("Scene references are incomplete — cannot build canvas.", MessageType.Warning);
+                EditorGUILayout.HelpBox("Scene references are incomplete -- cannot build canvas.", MessageType.Warning);
             if (_cbAutoRebuild && !CanBuildCanvas())
                 EditorGUILayout.HelpBox("Auto Rebuild is on but scene references are missing (Renderer, Canvas Root, or Controller).", MessageType.Warning);
         }
@@ -1197,10 +1197,10 @@ namespace VRPhoneUI.Editor
                             {
                                 EditorGUILayout.HelpBox(
                                     "Controls:\n" +
-                                    "• Mouse Wheel: Scroll\n" +
-                                    "• Ctrl + Mouse Wheel: Zoom\n" +
-                                    "• Middle Mouse Drag or Alt + Left Drag: Pan\n" +
-                                    "• Left Drag on selected item: Move (if not locked)\n" +
+                                    "* Mouse Wheel: Scroll\n" +
+                                    "* Ctrl + Mouse Wheel: Zoom\n" +
+                                    "* Middle Mouse Drag or Alt + Left Drag: Pan\n" +
+                                    "* Left Drag on selected item: Move (if not locked)\n" +
                                     "Selection is done via the lists only (canvas never changes selection).",
                                     MessageType.Info
                                 );
@@ -1625,7 +1625,7 @@ namespace VRPhoneUI.Editor
 
                             using (new EditorGUI.DisabledScope(displayIdx == 0))
                             {
-                                if (GUILayout.Button("▲", EditorStyles.miniButton, GUILayout.Width(22)))
+                                if (GUILayout.Button("^", EditorStyles.miniButton, GUILayout.Width(22)))
                                 {
                                     Undo.RecordObject(layout, "Reorder Layer");
                                     (layer.order, orderedLayers[displayIdx - 1].layer.order) = (orderedLayers[displayIdx - 1].layer.order, layer.order);
@@ -1636,7 +1636,7 @@ namespace VRPhoneUI.Editor
                             }
                             using (new EditorGUI.DisabledScope(displayIdx >= orderedLayers.Count - 1))
                             {
-                                if (GUILayout.Button("▼", EditorStyles.miniButton, GUILayout.Width(22)))
+                                if (GUILayout.Button("v", EditorStyles.miniButton, GUILayout.Width(22)))
                                 {
                                     Undo.RecordObject(layout, "Reorder Layer");
                                     (layer.order, orderedLayers[displayIdx + 1].layer.order) = (orderedLayers[displayIdx + 1].layer.order, layer.order);
@@ -1803,7 +1803,7 @@ namespace VRPhoneUI.Editor
 
                         layer.rectPx = DrawRectInt("Rect in Screen (px)", layer.rectPx);
 
-                        layer.rotationDeg = EditorGUILayout.Slider("Rotation (°)", layer.rotationDeg, -180f, 180f);
+                        layer.rotationDeg = EditorGUILayout.Slider("Rotation (deg)", layer.rotationDeg, -180f, 180f);
                         if (layer.sourceType != VRPhoneUIAtlasLayout.Layer.LayerSourceType.ColorFill)
                         {
                             using (new EditorGUILayout.HorizontalScope())
@@ -1980,9 +1980,9 @@ namespace VRPhoneUI.Editor
 
                                 var typeDefault = GetTypeDefaultTemplate(it.type);
                                 string tmplTooltip = it.scribanTemplate != null
-                                    ? "Per-interactable override — takes precedence over the type-level default."
+                                    ? "Per-interactable override -- takes precedence over the type-level default."
                                     : typeDefault != null
-                                        ? $"No override set — will use type-level default '{typeDefault.name}' (Builder & Settings)."
+                                        ? $"No override set -- will use type-level default '{typeDefault.name}' (Builder & Settings)."
                                         : "No template assigned and no type-level default. This interactable will generate no code.";
 
                                 it.scribanTemplate = (ScribanTemplate)EditorGUILayout.ObjectField(
@@ -1995,7 +1995,7 @@ namespace VRPhoneUI.Editor
                                 if (it.scribanTemplate == null)
                                 {
                                     if (typeDefault != null)
-                                        EditorGUILayout.LabelField($"  → default: {typeDefault.name}", EditorStyles.miniLabel);
+                                        EditorGUILayout.LabelField($"  -> default: {typeDefault.name}", EditorStyles.miniLabel);
                                     else
                                         EditorGUILayout.HelpBox("No template will be used for this interactable. Assign one above or set a type default in Builder & Settings.", MessageType.Warning);
                                 }
@@ -2047,7 +2047,7 @@ namespace VRPhoneUI.Editor
                 opt.contentType = (TMP_InputField.ContentType)EditorGUILayout.EnumPopup("Content Type", opt.contentType);
                 opt.lineType = (TMP_InputField.LineType)EditorGUILayout.EnumPopup("Line Type", opt.lineType);
                 if (opt.contentType != TMP_InputField.ContentType.Custom)
-                    EditorGUILayout.HelpBox("Content Type is not Custom — TMP will override Line Type at runtime. Set Content Type to Custom to control Line Type independently.", MessageType.Info);
+                    EditorGUILayout.HelpBox("Content Type is not Custom -- TMP will override Line Type at runtime. Set Content Type to Custom to control Line Type independently.", MessageType.Info);
                 opt.initialText = EditorGUILayout.TextField("Initial Text", opt.initialText);
                 opt.placeholderText = EditorGUILayout.TextField("Placeholder Text", opt.placeholderText);
                 opt.selectionColor = EditorGUILayout.ColorField("Selection Color", opt.selectionColor);
@@ -2080,7 +2080,7 @@ namespace VRPhoneUI.Editor
                 opt.contentType = (TMP_InputField.ContentType)EditorGUILayout.EnumPopup("Content Type", opt.contentType);
                 opt.lineType = (TMP_InputField.LineType)EditorGUILayout.EnumPopup("Line Type", opt.lineType);
                 if (opt.contentType != TMP_InputField.ContentType.Custom)
-                    EditorGUILayout.HelpBox("Content Type is not Custom — TMP will override Line Type at runtime. Set Content Type to Custom to control Line Type independently.", MessageType.Info);
+                    EditorGUILayout.HelpBox("Content Type is not Custom -- TMP will override Line Type at runtime. Set Content Type to Custom to control Line Type independently.", MessageType.Info);
                 opt.initialText = EditorGUILayout.TextField("Initial Text", opt.initialText);
                 opt.selectionColor = EditorGUILayout.ColorField("Selection Color", opt.selectionColor);
 
@@ -2193,8 +2193,8 @@ namespace VRPhoneUI.Editor
             if (layout?.screens == null) return;
 
             // Gather every template file referenced in the layout (main + type defaults + per-interactable).
-            var templateTexts = new Dictionary<string, string>(); // assetPath → text
-            var templateLabels = new Dictionary<string, string>(); // assetPath → display name
+            var templateTexts = new Dictionary<string, string>(); // assetPath -> text
+            var templateLabels = new Dictionary<string, string>(); // assetPath -> display name
 
             void AddTemplate(ScribanTemplate tmpl)
             {
@@ -2225,7 +2225,7 @@ namespace VRPhoneUI.Editor
             if (templateTexts.Count == 0) return;
 
             // Scan for fixed (non-interpolated) _u_ method definitions and calls.
-            var methodDefinedBy = new Dictionary<string, List<string>>(); // methodName → template names
+            var methodDefinedBy = new Dictionary<string, List<string>>(); // methodName -> template names
             var allCalls = new List<(string callerLabel, string methodName)>();
 
             foreach (var kvp in templateTexts)
@@ -2277,7 +2277,7 @@ namespace VRPhoneUI.Editor
             var allDefined = new HashSet<string>(methodDefinedBy.Keys);
             var duplicates  = methodDefinedBy.Where(kv => kv.Value.Count > 1).ToList();
 
-            // MQTT callbacks are injected at runtime by UdonMQTT — never defined in templates.
+            // MQTT callbacks are injected at runtime by UdonMQTT -- never defined in templates.
             var mqttCallbacks = new HashSet<string>
             {
                 "_u_MQTTSubscribedTopic",
@@ -2300,7 +2300,7 @@ namespace VRPhoneUI.Editor
             int issueCount = duplicates.Count + unsatisfied.Count;
             string header = issueCount > 0
                 ? $"Template Validation  ({duplicates.Count} error{(duplicates.Count == 1 ? "" : "s")}, {unsatisfied.Count} warning{(unsatisfied.Count == 1 ? "" : "s")})"
-                : "Template Validation  ✓";
+                : "Template Validation  ok";
 
             EditorGUILayout.Space(6);
             _templateValidationFoldout = EditorGUILayout.Foldout(_templateValidationFoldout, header, true);
@@ -2671,7 +2671,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             // Zoom / Scroll
             if (mouseInView && e.type == EventType.ScrollWheel)
             {
-                bool zoomGesture = e.control || e.command; // Ctrl/⌘ + wheel = zoom
+                bool zoomGesture = e.control || e.command; // Ctrl/Cmd + wheel = zoom
 
                 if (zoomGesture)
                 {
@@ -2743,7 +2743,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                     // Per-layer inner group: hard-clips all tile draws to cropBounds.
                     // Tile coords inside the group are offset so cropBounds.min == (0,0).
                     // Because UV is proportional to the draw rect, the group scissor
-                    // automatically shows the correct texels at the boundary — no manual
+                    // automatically shows the correct texels at the boundary -- no manual
                     // UV math needed. This is more reliable than relying on the outer group.
                     GUI.BeginGroup(cropBounds);
                     float ox = r.x - cropBounds.x;
@@ -2854,9 +2854,9 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             // Selection outline (active item)
             DrawSelectionOutline(screen, frame, screenRect, screenW, screenH);
 
-            GUI.EndGroup(); // end canvas clip — checker, grid, layers, Handles all clipped to screenRect
+            GUI.EndGroup(); // end canvas clip -- checker, grid, layers, Handles all clipped to screenRect
 
-            // Interactions (dragging) — event-only, no drawing, fine outside the group
+            // Interactions (dragging) -- event-only, no drawing, fine outside the group
             mouseContent = e.mousePosition + canvasScroll;
             HandleCanvasDrag(dragControlId, screen, frame, screenRect, screenW, screenH, mouseContent);
 
@@ -3230,7 +3230,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         if (f == null) continue;
 
                         Rect fr = AtlasPxToMiniMap(atlasRect, aw, ah, f.atlasRectPx);
-                        string tip = $"{s.name}  /  {f.name}\n{f.atlasRectPx.width} × {f.atlasRectPx.height} px  @  ({f.atlasRectPx.x}, {f.atlasRectPx.y})";
+                        string tip = $"{s.name}  /  {f.name}\n{f.atlasRectPx.width} x {f.atlasRectPx.height} px  @  ({f.atlasRectPx.x}, {f.atlasRectPx.y})";
 
                         EditorGUIUtility.AddCursorRect(fr, MouseCursor.Link);
 
@@ -3264,7 +3264,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
 
             // Tiny legend/footer
             var footer = new Rect(contentRect.x, contentRect.yMax - 18, contentRect.width, 18);
-            GUI.Label(footer, $"{aw}×{ah}" + (atlasMiniMapShowLayers ? "  (frames + layers)" : "  (frames)"), EditorStyles.centeredGreyMiniLabel);
+            GUI.Label(footer, $"{aw}x{ah}" + (atlasMiniMapShowLayers ? "  (frames + layers)" : "  (frames)"), EditorStyles.centeredGreyMiniLabel);
         }
 
         private static Rect AtlasPxToMiniMap(Rect atlasRectGui, int atlasW, int atlasH, RectInt atlasPx)
@@ -3506,7 +3506,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             if (s_gradTintPreviewCache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
 
-            // GPU→CPU copy if the texture isn't directly readable.
+            // GPU->CPU copy if the texture isn't directly readable.
             bool createdReadable = false;
             Texture2D readable = src;
             if (!src.isReadable)
@@ -3550,7 +3550,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 for (int y = 0; y < ph; y++)
                 {
                     int sy = Mathf.Clamp(uy0 + (y * uh) / ph, uy0, uy0 + uh - 1);
-                    // Mirror baker: y=0 is bottom row → flip so t=0 means top.
+                    // Mirror baker: y=0 is bottom row -> flip so t=0 means top.
                     float ny = ph > 1 ? 1f - y / (float)(ph - 1) : 0f;
 
                     for (int x = 0; x < pw; x++)
@@ -3604,7 +3604,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
         {
             // Use EditorGUI.DrawRect (goes through GUI.DrawTexture internally) instead of Handles,
             // so the scroll view's scissor rect is correctly inherited and tiles never bleed outside
-            // the viewport — Handles.BeginGUI resets the scissor to the full editor window.
+            // the viewport -- Handles.BeginGUI resets the scissor to the full editor window.
             int size = 16;
             var even = new Color(0.2f,  0.2f,  0.2f,  1f);
             var odd  = new Color(0.25f, 0.25f, 0.25f, 1f);

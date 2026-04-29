@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -234,7 +234,7 @@ namespace VRPhoneUI.Editor
                     if (sr.width <= 0 || sr.height <= 0) continue;
 
                     if (sr.x < 0 || sr.y < 0 || sr.x + sr.width > aw || sr.y + sr.height > ah)
-                        Debug.LogWarning($"[VRPhoneUIAtlasBaker] Frame '{f.name}' rect {sr} extends outside the atlas ({aw}×{ah}). Pixels will be clipped.");
+                        Debug.LogWarning($"[VRPhoneUIAtlasBaker] Frame '{f.name}' rect {sr} extends outside the atlas ({aw}x{ah}). Pixels will be clipped.");
 
                     var screenTex = new Texture2D(sr.width, sr.height, TextureFormat.RGBA32, false, false);
 
@@ -480,7 +480,7 @@ namespace VRPhoneUI.Editor
                 so.SetValue("h",  it.rectPx.height, true);
             }
 
-            // dtmf_digit: DTMF symbol for this button (Star→*, Hash→#, Plus→+, others pass through)
+            // dtmf_digit: DTMF symbol for this button (Star->*, Hash->#, Plus->+, others pass through)
             var dtmfVal = it?.value ?? string.Empty;
             so.SetValue("dtmf_digit",
                 dtmfVal == "Star" ? "*" : dtmfVal == "Hash" ? "#" : dtmfVal == "Plus" ? "+" : dtmfVal,
@@ -723,9 +723,9 @@ namespace VRPhoneUI.Editor
                 var className = Path.GetFileNameWithoutExtension(fileName);
 
                 // Build partials by interactable type, split into three sections per template:
-                //   Fields   → [SerializeField] / [UdonSynced] declarations  → partials.Fields.*
-                //   Dispatch → else-if cases for _u_InputDispatch             → partials.Dispatch.*
-                //   Methods  → public/private method implementations           → partials.Methods.*
+                //   Fields   -> [SerializeField] / [UdonSynced] declarations  -> partials.Fields.*
+                //   Dispatch -> else-if cases for _u_InputDispatch             -> partials.Dispatch.*
+                //   Methods  -> public/private method implementations           -> partials.Methods.*
                 // Templates with no //[FIELDS]/[DISPATCH]/[METHODS] markers go entirely to Methods
                 // (backward compatible with existing templates that have no section markers).
                 var apiContext = BuildApiContext();
@@ -754,7 +754,7 @@ namespace VRPhoneUI.Editor
                     AppendTo(methodsPartials,  key, IndentCode(m, 8));
                 }
 
-                // Tracks which singleton template paths have been seen — errors if the same path appears twice.
+                // Tracks which singleton template paths have been seen -- errors if the same path appears twice.
                 var seenSingletonTemplatePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 if (layout.screens != null)
@@ -1683,8 +1683,8 @@ namespace VRPhoneUI.Editor
             width = Mathf.Max(1, width);
             height = Mathf.Max(1, height);
         
-            // Create RT — use Default so the color space matches the project setting.
-            // Linear forces a gamma→linear conversion that produces incorrect edge colors when
+            // Create RT -- use Default so the color space matches the project setting.
+            // Linear forces a gamma->linear conversion that produces incorrect edge colors when
             // the project is in Gamma color space, causing bright/white fringing on TMP glyphs.
             var rt = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default)
             {
@@ -1778,7 +1778,7 @@ namespace VRPhoneUI.Editor
 
                 // First render may trigger TMP's dynamic font atlas to populate missing glyphs.
                 // The atlas texture upload to GPU can lag behind, so a second render ensures
-                // we capture the fully-populated atlas — this fixes intermittent white/blank
+                // we capture the fully-populated atlas -- this fixes intermittent white/blank
                 // glyph artifacts on first-seen characters.
                 cam.Render();
                 tmp.ForceMeshUpdate();
@@ -1819,7 +1819,7 @@ private static string ToAbsolutePath(string pathOrAssetPath)
             if (Path.IsPathRooted(p))
                 return p;
 
-            // "Assets/..." → "<ProjectRoot>/Assets/..."
+            // "Assets/..." -> "<ProjectRoot>/Assets/..."
             var projectRoot = Directory.GetParent(Application.dataPath)!.FullName.Replace('\\', '/');
             return Path.GetFullPath(Path.Combine(projectRoot, p)).Replace('\\', '/');
         }
