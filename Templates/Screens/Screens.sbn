@@ -1,4 +1,0 @@
-// Scriban Template for Screens
-
-[SerializeField]
-private Object {{ model.screen_name }}_Screen;
