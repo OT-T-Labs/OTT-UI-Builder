@@ -85,6 +85,12 @@ namespace VRPhoneUI.Editor
 
         // -------------------- Interactable templating --------------------
 
+        private static ScribanTemplate ResolveScreenTemplate(VRPhoneUIAtlasLayout layout, VRPhoneUIAtlasLayout.Screen screen)
+        {
+            if (screen?.scribanTemplate != null) return screen.scribanTemplate;
+            return layout?.screenScribanTemplate;
+        }
+
         private static ScribanTemplate ResolveInteractableTemplate(VRPhoneUIAtlasLayout layout, VRPhoneUIAtlasLayout.Interactable it)
         {
             if (it == null) return null;
@@ -564,45 +570,77 @@ namespace VRPhoneUI.Editor
             return cleaned;
         }
 
-        // Section markers recognised in rendered template output.
-        // Templates place these as bare comment lines to split rendered code into
-        // field declarations, dispatch cases, and method implementations.
-        private const string SectionFields    = "//[FIELDS]";
-        private const string SectionDispatch  = "//[DISPATCH]";
-        private const string SectionMethods   = "//[METHODS]";
+        internal static string ToCamelCaseFieldName(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return s ?? string.Empty;
+            var parts = s.Trim().Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return string.Empty;
+            var sb = new StringBuilder();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var p = parts[i];
+                sb.Append(i == 0 ? char.ToLower(p[0]) : char.ToUpper(p[0]));
+                if (p.Length > 1) sb.Append(p, 1, p.Length - 1);
+            }
+            return sb.ToString();
+        }
+
+        internal static string DeriveFieldName(string fieldNameOverride, string name)
+        {
+            return !string.IsNullOrWhiteSpace(fieldNameOverride)
+                ? fieldNameOverride.Trim()
+                : ToCamelCaseFieldName(name);
+        }
+
         // Marks a template that generates class-level members (UdonSynced vars, NetworkCallables).
         // The baker strips this line from rendered output and errors if the template is used more than once.
         private const string SectionSingleton = "//[SINGLETON]";
 
-        private static (string fields, string dispatch, string methods) SplitSections(string rendered)
+        // Splits rendered template output on //[KEY] markers.
+        // Returns a dict keyed by section name (FIELDS, DISPATCH, METHODS, UPDATE, IMPORTS, …).
+        // Any //[KEY] marker is recognised, making the section system open-ended.
+        // Templates with no markers have their entire content placed under "METHODS" (backwards-compat).
+        private static Dictionary<string, string> SplitSections(string rendered)
         {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (string.IsNullOrEmpty(rendered))
-                return (string.Empty, string.Empty, rendered ?? string.Empty);
+            {
+                result["METHODS"] = string.Empty;
+                return result;
+            }
 
-            var sb_f = new StringBuilder();
-            var sb_d = new StringBuilder();
-            var sb_m = new StringBuilder();
-            bool hasSections = false;
-            // null = preamble before the first section marker; this content (e.g. template header
-            // comments) is discarded so it doesn't leak into the generated C# output.
+            var builders = new Dictionary<string, StringBuilder>(StringComparer.OrdinalIgnoreCase);
+            // null = preamble before the first section marker; discarded (template header comments etc.)
             StringBuilder current = null;
+            bool hasSections = false;
 
             foreach (var rawLine in rendered.Split('\n'))
             {
                 var marker = rawLine.Trim();
-                if (marker == SectionSingleton) { continue; } // stripped; detected via IsTemplateSingleton
-                if (marker == SectionFields)   { current = sb_f; hasSections = true; continue; }
-                if (marker == SectionDispatch) { current = sb_d; hasSections = true; continue; }
-                if (marker == SectionMethods)  { current = sb_m; hasSections = true; continue; }
+                if (marker == SectionSingleton) continue; // stripped; detected separately via IsTemplateSingleton
+                if (marker.Length > 4 && marker.StartsWith("//[") && marker.EndsWith("]"))
+                {
+                    var key = marker.Substring(3, marker.Length - 4);
+                    if (!builders.ContainsKey(key))
+                        builders[key] = new StringBuilder();
+                    current = builders[key];
+                    hasSections = true;
+                    continue;
+                }
                 current?.AppendLine(rawLine.TrimEnd('\r'));
             }
 
-            // TrimEnd (not Trim) preserves the leading whitespace on each section's first line so
-            // that indentation in templates (e.g. 20-space dispatch else-if, 8-space field decls)
-            // survives the splice into the main template.
-            return hasSections
-                ? (sb_f.ToString().TrimEnd(), sb_d.ToString().TrimEnd(), sb_m.ToString().TrimEnd())
-                : (string.Empty, string.Empty, rendered);
+            if (!hasSections)
+            {
+                result["METHODS"] = rendered;
+                return result;
+            }
+
+            // TrimEnd preserves leading whitespace on each section's first line so
+            // template indentation (e.g. 20-space dispatch cases, 8-space field decls) survives.
+            foreach (var kvp in builders)
+                result[kvp.Key] = kvp.Value.ToString().TrimEnd();
+            return result;
         }
 
         // Checks the raw template text (before Scriban rendering) for the //[SINGLETON] marker.
@@ -658,6 +696,9 @@ namespace VRPhoneUI.Editor
             api.SetValue("flag_in_call",              "inCall",                       true);
             api.SetValue("flag_incoming_call",        "incomingCall",                 true);
             api.SetValue("flag_is_ringing",           "isRinging",                    true);
+            api.SetValue("flag_dial_enabled",         "_dialEnabled",                 true);
+            api.SetValue("number_value",              "_syncedNumberField",            true);
+            api.SetValue("status_value",              "_syncedStatusField",            true);
             // screen index variables
             api.SetValue("idx_main_screen",           "mainScreenIndex",              true);
             api.SetValue("idx_call_screen",           "callscreenIndex",              true);
@@ -729,9 +770,12 @@ namespace VRPhoneUI.Editor
                 // Templates with no //[FIELDS]/[DISPATCH]/[METHODS] markers go entirely to Methods
                 // (backward compatible with existing templates that have no section markers).
                 var apiContext = BuildApiContext();
-                var fieldsPartials   = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                var dispatchPartials = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                var methodsPartials  = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var fieldsPartials        = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var dispatchPartials      = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var methodsPartials       = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var updatePartials        = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var importsPartials       = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var editorRefreshPartials = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
                 void AppendTo(Dictionary<string, string> dict, string key, string code)
                 {
@@ -745,13 +789,15 @@ namespace VRPhoneUI.Editor
                 void AddSectioned(string key, string code)
                 {
                     if (string.IsNullOrWhiteSpace(code)) return;
-                    var (f, d, m) = SplitSections(code);
-                    AppendTo(fieldsPartials,   key, f);
-                    AppendTo(dispatchPartials, key, d);
-                    // Indent methods by 8 spaces so the main template can emit them at
-                    // column 0 (no Scriban prefix propagation) and still land at the correct
-                    // class-member indentation level in the generated C# file.
-                    AppendTo(methodsPartials,  key, IndentCode(m, 8));
+                    var sections = SplitSections(code);
+                    if (sections.TryGetValue("FIELDS",   out var f)) AppendTo(fieldsPartials,   key, f);
+                    if (sections.TryGetValue("DISPATCH", out var d)) AppendTo(dispatchPartials, key, d);
+                    if (sections.TryGetValue("METHODS",  out var m)) AppendTo(methodsPartials,  key, IndentCode(m, 8));
+                    // //[UPDATE] content goes inside the authorized block in _u_UpdateLoop (16 spaces deep).
+                    if (sections.TryGetValue("UPDATE",          out var u)) AppendTo(updatePartials,        key, IndentCode(u, 16));
+                    if (sections.TryGetValue("IMPORTS",         out var i)) AppendTo(importsPartials,       key, i);
+                    // //[EDITOR_REFRESH] content runs inside _u_EditorRefreshState() (12 spaces deep, inside method body).
+                    if (sections.TryGetValue("EDITOR_REFRESH",  out var e)) AppendTo(editorRefreshPartials, key, IndentCode(e, 12));
                 }
 
                 // Tracks which singleton template paths have been seen -- errors if the same path appears twice.
@@ -759,31 +805,55 @@ namespace VRPhoneUI.Editor
 
                 if (layout.screens != null)
                 {
+                    int screenIdx = 0;
                     foreach (var s in layout.screens)
                     {
-                        if (s == null) continue;
+                        if (s == null) { screenIdx++; continue; }
 
-                        // Render the screen template once per screen, not once per interactable.
-                        if (layout.screenScribanTemplate != null)
+                        // Render per-screen template (per-screen override or layout-level fallback).
+                        var screenTpl = ResolveScreenTemplate(layout, s);
+                        if (screenTpl != null)
                         {
-                            if (TryRenderTemplate(layout.screenScribanTemplate, s, out var screenCode, out var screenErr, new Dictionary<string, object>
+                            var screenFieldName = DeriveFieldName(s.fieldName, s.name);
+                            var framesMeta = new List<object>();
+                            for (int j = 0; j < (s.frames?.Count ?? 0); j++)
                             {
-                                { "layout", layout },
-                                { "base_name", baseName },
-                                { "baseName", baseName },
-                                { "class_name", className },
-                                { "className", className },
-                                { "namespace", "VRPhoneUI" }
+                                var frame = s.frames[j];
+                                if (frame == null) continue;
+                                var frameSO = new ScriptObject();
+                                string frameFieldName = DeriveFieldName(frame.fieldName, frame.name);
+                                frameSO.SetValue("name",       frame.name ?? "",  true);
+                                frameSO.SetValue("field_name", frameFieldName,    true);
+                                frameSO.SetValue("fieldName",  frameFieldName,    true);
+                                frameSO.SetValue("index",      j,                 true);
+                                framesMeta.Add(frameSO);
+                            }
+
+                            if (TryRenderTemplate(screenTpl, s, out var screenCode, out var screenErr, new Dictionary<string, object>
+                            {
+                                { "layout",            layout           },
+                                { "base_name",         baseName         },
+                                { "baseName",          baseName         },
+                                { "class_name",        className        },
+                                { "className",         className        },
+                                { "namespace",         "VRPhoneUI"      },
+                                { "screen_index",      screenIdx        },
+                                { "screenIndex",       screenIdx        },
+                                { "screen_field_name", screenFieldName  },
+                                { "screenFieldName",   screenFieldName  },
+                                { "frames_meta",       framesMeta       },
+                                { "framesMeta",        framesMeta       },
                             }))
                             {
                                 AddSectioned("Screen", screenCode);
                             }
                             else
                             {
-                                Debug.LogError($"[VRPhoneUIAtlasBaker] Failed to render screen template '{layout.screenScribanTemplate.name}' for screen '{s.name}':\n{screenErr}");
+                                Debug.LogError($"[VRPhoneUIAtlasBaker] Failed to render screen template '{screenTpl.name}' for screen '{s.name}':\n{screenErr}");
                             }
                         }
 
+                        screenIdx++;
                         if (s.interactables == null) continue;
 
                         foreach (var it in s.interactables)
@@ -833,9 +903,90 @@ namespace VRPhoneUI.Editor
                     }
                 }
 
+                // Derive namespace / sync mode / execution order from layout fields (with fallbacks).
+                var scriptNs   = !string.IsNullOrWhiteSpace(layout.scriptNamespace) ? layout.scriptNamespace : "VRPhoneUI";
+                var scriptSync = !string.IsNullOrWhiteSpace(layout.syncMode)        ? layout.syncMode        : "Manual";
+                var scriptExec = layout.executionOrder > 0 ? layout.executionOrder : 9999;
+
+                // Render layout-level application template (once, after all screens/interactables).
+                if (layout.applicationScribanTemplate != null)
+                {
+                    var appExtra = new Dictionary<string, object>
+                    {
+                        { "layout",     layout     },
+                        { "base_name",  baseName   },
+                        { "baseName",   baseName   },
+                        { "class_name", className  },
+                        { "className",  className  },
+                        { "namespace",  scriptNs   },
+                        { "api",        apiContext  },
+                    };
+                    if (TryRenderTemplate(layout.applicationScribanTemplate, layout, out var appCode, out var appErr, appExtra))
+                        AddSectioned("Application", appCode);
+                    else
+                        Debug.LogError($"[VRPhoneUIAtlasBaker] Failed to render application template '{layout.applicationScribanTemplate.name}':\n{appErr}");
+                }
+
+                // Render layout-level connection template (once, after application template).
+                if (layout.connectionScribanTemplate != null)
+                {
+                    var connExtra = new Dictionary<string, object>
+                    {
+                        { "layout",     layout     },
+                        { "base_name",  baseName   },
+                        { "baseName",   baseName   },
+                        { "class_name", className  },
+                        { "className",  className  },
+                        { "namespace",  scriptNs   },
+                        { "api",        apiContext  },
+                    };
+                    if (TryRenderTemplate(layout.connectionScribanTemplate, layout, out var connCode, out var connErr, connExtra))
+                        AddSectioned("Connection", connCode);
+                    else
+                        Debug.LogError($"[VRPhoneUIAtlasBaker] Failed to render connection template '{layout.connectionScribanTemplate.name}':\n{connErr}");
+                }
+
+                // Generate _u_NavigateByMQTTState from frames with mqttState set.
+                {
+                    var navSb = new StringBuilder();
+                    bool hasCases = false;
+                    if (layout.screens != null)
+                    {
+                        foreach (var s in layout.screens)
+                        {
+                            if (s == null || s.frames == null) continue;
+                            var screenFN = DeriveFieldName(s.fieldName, s.name);
+                            foreach (var frame in s.frames)
+                            {
+                                if (frame == null || string.IsNullOrWhiteSpace(frame.mqttState)) continue;
+                                var frameFN = DeriveFieldName(frame.fieldName, frame.name);
+                                foreach (var rawState in frame.mqttState.Split(','))
+                                {
+                                    var st = rawState.Trim();
+                                    if (string.IsNullOrEmpty(st)) continue;
+                                    navSb.AppendLine($"        case \"{st}\": SetActiveByIndex({screenFN}ScreenIndex, {frameFN}FrameIndex); break;");
+                                    hasCases = true;
+                                }
+                            }
+                        }
+                    }
+                    if (hasCases)
+                    {
+                        var method = new StringBuilder();
+                        method.AppendLine("private void _u_NavigateByMQTTState(string state)");
+                        method.AppendLine("{");
+                        method.AppendLine("    switch (state)");
+                        method.AppendLine("    {");
+                        method.Append(navSb);
+                        method.AppendLine("    }");
+                        method.AppendLine("}");
+                        AppendTo(methodsPartials, "MQTTNav", IndentCode(method.ToString(), 8));
+                    }
+                }
+
                 // Build nested partials ScriptObject: partials.Fields.*, partials.Dispatch.*, partials.Methods.*
                 // null values (not empty string) so Scriban {{ if partials.X.Y != null }} guards work correctly.
-                var partialKeys = new[] { "Screen", "Button", "InputField", "OutputField", "ScrollVertical", "ScrollHorizontal" };
+                var partialKeys = new[] { "Screen", "Application", "Connection", "Button", "InputField", "OutputField", "ScrollVertical", "ScrollHorizontal", "MQTTNav" };
 
                 object GetPartial(Dictionary<string, string> dict, string key) =>
                     dict.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? (object)v : null;
@@ -849,20 +1000,25 @@ namespace VRPhoneUI.Editor
                 }
 
                 var partialsSO = new ScriptObject();
-                partialsSO.SetValue("Fields",   BuildPartialSO(fieldsPartials),   true);
-                partialsSO.SetValue("Dispatch", BuildPartialSO(dispatchPartials), true);
-                partialsSO.SetValue("Methods",  BuildPartialSO(methodsPartials),  true);
+                partialsSO.SetValue("Fields",        BuildPartialSO(fieldsPartials),        true);
+                partialsSO.SetValue("Dispatch",      BuildPartialSO(dispatchPartials),      true);
+                partialsSO.SetValue("Methods",       BuildPartialSO(methodsPartials),       true);
+                partialsSO.SetValue("Update",        BuildPartialSO(updatePartials),        true);
+                partialsSO.SetValue("Imports",       BuildPartialSO(importsPartials),       true);
+                partialsSO.SetValue("EditorRefresh", BuildPartialSO(editorRefreshPartials), true);
 
                 var mainExtra = new Dictionary<string, object>
                 {
-                    { "class_name", className },
-                    { "className", className },
-                    { "namespace", "VRPhoneUI" },
-                    { "partials", partialsSO },
-                    { "layout", layout },
-                    { "base_name", baseName },
-                    { "baseName", baseName },
-                    { "api", apiContext },
+                    { "class_name",  className  },
+                    { "className",   className  },
+                    { "namespace",       scriptNs   },
+                    { "sync_mode",       scriptSync },
+                    { "execution_order", scriptExec },
+                    { "partials",        partialsSO },
+                    { "layout",          layout     },
+                    { "base_name",       baseName   },
+                    { "baseName",        baseName   },
+                    { "api",             apiContext  },
                 };
 
                 // Use layout as the primary model so templates can do model.screens etc.

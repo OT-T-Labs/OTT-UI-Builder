@@ -835,54 +835,54 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
     private static void ResolveAndBindNamedIndices(VRPhoneUIAtlasLayout layout, Root root, Component targetScreenController, bool logVerbose, UnityEngine.Object context)
     {
-        string mainScreenName          = layout.mainScreen          ?? "";
-        string callScreenName          = layout.callScreen          ?? "";
-        string mmScreenName            = layout.maintenanceModeScreen ?? "";
-        string mmFrameName             = layout.maintenanceModeFrame ?? "";
-        string phonebookScreenName     = layout.phonebookScreen     ?? "";
-        string phonebookFrameName      = layout.phonebookFrame      ?? "";
-        string phonebookInCallFrameName = layout.phonebookInCallFrame ?? "";
-        string creditsScreenName       = layout.creditsScreen       ?? "";
-        string creditsFrameName        = layout.creditsFrame        ?? "";
-        string idleFrameName           = layout.idleFrame           ?? "";
-        string dialingFrameName        = layout.dialingFrame        ?? "";
-        string incomingFrameName       = layout.incomingFrame       ?? "";
-        string inCallFrameName         = layout.inCallFrame         ?? "";
-        string callEndedFrameName      = layout.callEndedFrame      ?? "";
+        if (layout?.screens == null) return;
 
-        int mainScreenIdx     = FindInternalScreenIndex(root, mainScreenName,     0);
-        int callScreenIdx     = FindInternalScreenIndex(root, callScreenName,     -1);
-        int mmScreenIdx       = FindInternalScreenIndex(root, mmScreenName,       -1);
-        int phonebookScreenIdx = FindInternalScreenIndex(root, phonebookScreenName,  -1);
-        int creditsScreenIdx   = FindInternalScreenIndex(root, creditsScreenName,    -1);
-        int phonebookFrameIdx        = FindInternalFrameIndex(root, phonebookScreenIdx, phonebookFrameName);
-        int phonebookInCallFrameIdx  = FindInternalFrameIndex(root, phonebookScreenIdx, phonebookInCallFrameName);
-        int creditsFrameIdx          = FindInternalFrameIndex(root, creditsScreenIdx,   creditsFrameName);
+        int screenIdx = 0;
+        foreach (var screen in layout.screens)
+        {
+            if (screen == null) { screenIdx++; continue; }
 
-        int idleFrameIdx      = FindInternalFrameIndex(root, mainScreenIdx, idleFrameName);
-        int dialingFrameIdx   = FindInternalFrameIndex(root, callScreenIdx, dialingFrameName);
-        int incomingFrameIdx  = FindInternalFrameIndex(root, callScreenIdx, incomingFrameName);
-        int inCallFrameIdx    = FindInternalFrameIndex(root, callScreenIdx, inCallFrameName);
-        int callEndedFrameIdx = FindInternalFrameIndex(root, callScreenIdx, callEndedFrameName);
-        int mmFrameIdx        = FindInternalFrameIndex(root, mmScreenIdx,   mmFrameName);
+            string screenFieldName = DeriveFieldName(screen.fieldName, screen.name) + "ScreenIndex";
+            TryBindControllerFieldInt(targetScreenController, screenFieldName, screenIdx, logVerbose, context);
 
-        TryBindControllerFieldInt(targetScreenController, "mainScreenIndex",           mainScreenIdx,      logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "callscreenIndex",           callScreenIdx,      logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "maintenanceModeScreenIndex", mmScreenIdx,       logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "phonebookScreenIndex",      phonebookScreenIdx,     logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "phonebookFrameIndex",      phonebookFrameIdx,      logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "phonebookInCallFrameIndex", phonebookInCallFrameIdx, logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "creditsScreenIndex",        creditsScreenIdx,       logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "creditsFrameIndex",         creditsFrameIdx,    logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "idleFrameIndex",            idleFrameIdx,       logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "dialingFrameIndex",         dialingFrameIdx,    logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "incomingFrameIndex",        incomingFrameIdx,   logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "inCallFrameIndex",          inCallFrameIdx,     logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "callEndedFrameIndex",       callEndedFrameIdx,  logVerbose, context);
-        TryBindControllerFieldInt(targetScreenController, "maintenanceModeFrameIndex", mmFrameIdx,         logVerbose, context);
+            if (screen.frames != null)
+            {
+                for (int j = 0; j < screen.frames.Count; j++)
+                {
+                    var frame = screen.frames[j];
+                    if (frame == null) continue;
+                    string frameFieldName = DeriveFieldName(frame.fieldName, frame.name) + "FrameIndex";
+                    TryBindControllerFieldInt(targetScreenController, frameFieldName, j, logVerbose, context);
+                }
+            }
+
+            screenIdx++;
+        }
 
         if (logVerbose)
-            Debug.Log($"[VRPhoneUICanvasBuilder] Baked indices: main={mainScreenIdx} call={callScreenIdx} mm={mmScreenIdx} phonebook={phonebookScreenIdx} credits={creditsScreenIdx} | idle={idleFrameIdx} dialing={dialingFrameIdx} incoming={incomingFrameIdx} incall={inCallFrameIdx} ended={callEndedFrameIdx} mmFrame={mmFrameIdx} phonebookFrame={phonebookFrameIdx} phonebookInCallFrame={phonebookInCallFrameIdx} creditsFrame={creditsFrameIdx}", context);
+            Debug.Log($"[VRPhoneUICanvasBuilder] Bound screen/frame indices for {layout.screens.Count} screens via field name convention.", context);
+    }
+
+    private static string DeriveFieldName(string fieldNameOverride, string name)
+    {
+        return !string.IsNullOrWhiteSpace(fieldNameOverride)
+            ? fieldNameOverride.Trim()
+            : ToCamelCaseFieldName(name);
+    }
+
+    private static string ToCamelCaseFieldName(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return s ?? string.Empty;
+        var parts = s.Trim().Split(new[] { ' ', '-', '_' }, System.StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return string.Empty;
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var p = parts[i];
+            sb.Append(i == 0 ? char.ToLower(p[0]) : char.ToUpper(p[0]));
+            if (p.Length > 1) sb.Append(p, 1, p.Length - 1);
+        }
+        return sb.ToString();
     }
 
     private static string ReadControllerString(Component targetScreenController, string fieldName)

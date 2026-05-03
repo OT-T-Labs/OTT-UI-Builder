@@ -195,11 +195,24 @@ namespace VRPhoneUI.Editor
 
             EditorGUILayout.Space(6);
 
-            // Mode.
-            using (var cc = new EditorGUI.ChangeCheckScope())
+            // Mode + Invert on the same row.
+            using (new EditorGUILayout.HorizontalScope())
             {
-                var mode = (GradientMode)EditorGUILayout.EnumPopup("Mode", _gradient.mode);
-                if (cc.changed) { _gradient.mode = mode; NotifyChanged(); }
+                using (var cc = new EditorGUI.ChangeCheckScope())
+                {
+                    var mode = (GradientMode)EditorGUILayout.EnumPopup("Mode", _gradient.mode);
+                    if (cc.changed) { _gradient.mode = mode; NotifyChanged(); }
+                }
+                if (GUILayout.Button("Invert", GUILayout.Width(54)))
+                {
+                    var cKeys = _gradient.colorKeys;
+                    for (int i = 0; i < cKeys.Length; i++) cKeys[i].time = 1f - cKeys[i].time;
+                    var aKeys = _gradient.alphaKeys;
+                    for (int i = 0; i < aKeys.Length; i++) aKeys[i].time = 1f - aKeys[i].time;
+                    _gradient.SetKeys(cKeys, aKeys);
+                    SyncHexFields();
+                    NotifyChanged();
+                }
             }
 
             EditorGUILayout.Space(6);

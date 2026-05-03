@@ -27,6 +27,17 @@ namespace VRPhoneUI
         public ScribanTemplate mainScribanTemplate;
         [Tooltip("Screen template. This is required for to be able to turn screens off")]
         public ScribanTemplate screenScribanTemplate;
+        [Tooltip("Application logic template. Rendered once per bake; contributes //[FIELDS], //[DISPATCH], and //[METHODS] under the 'Application' partial key. Use this to inject application-specific state, event handlers, and network callables without touching the main template.")]
+        public ScribanTemplate applicationScribanTemplate;
+        [Tooltip("Connection/transport template. Rendered once per bake under the 'Connection' partial key. Provides //[FIELDS] (connection state, credentials), //[IMPORTS] (extra using statements), //[UPDATE] (per-tick logic inside the authorized block), and //[METHODS] (transport callbacks, _u_OnConnectionStart, _u_CanDispatch). Swap to change how the atlas communicates.")]
+        public ScribanTemplate connectionScribanTemplate;
+
+        [Tooltip("C# namespace for the generated script.")]
+        public string scriptNamespace = "VRPhoneUI";
+        [Tooltip("UdonBehaviourSyncMode for the generated script (e.g. 'Manual', 'Continuous', 'None').")]
+        public string syncMode = "Manual";
+        [Tooltip("DefaultExecutionOrder for the generated script. Higher values run later. Default 9999 ensures VRPhone runs after most other behaviours.")]
+        public int executionOrder = 9999;
         [Tooltip("Default button template. This is required if generateScript is true and at least one interactable of type Button is present.")]
         public ScribanTemplate buttonScribanTemplate;
         [Tooltip("Default input field template. This is required if generateScript is true and at least one interactable of type InputField is present.")]
@@ -45,54 +56,15 @@ namespace VRPhoneUI
         public bool snapToGrid = true;
         public int gridSize = 8;
 
-        [Header("Canvas Builder Mapping")]
-        [Tooltip("Name of the main screen. Used by Canvas Builder to resolve mainScreenIndex.")]
-        public string mainScreen = "Main Screen";
-
-        [Tooltip("Name of the call screen. Used by Canvas Builder to resolve callscreenIndex.")]
-        public string callScreen = "Main Screen";
-
-        [Tooltip("Name of the maintenance mode screen. Used by Canvas Builder to resolve maintenanceModeScreenIndex.")]
-        public string maintenanceModeScreen = "Maintenance Screen";
-
-        [Tooltip("Name of the maintenance mode frame. Used by Canvas Builder to resolve maintenanceModeFrameIndex.")]
-        public string maintenanceModeFrame = "Laden";
-
-        [Tooltip("Name of the phonebook screen. Used by Canvas Builder to resolve phonebookScreenIndex.")]
-        public string phonebookScreen = "Phonebook Screen";
-
-        [Tooltip("Name of the phonebook frame. Used by Canvas Builder to resolve phonebookFrameIndex.")]
-        public string phonebookFrame = "Phonebook";
-
-        [Tooltip("Name of the phonebook in-call frame. Used by Canvas Builder to resolve phonebookInCallFrameIndex.")]
-        public string phonebookInCallFrame = "InCall";
-
-        [Tooltip("Name of the credits screen. Used by Canvas Builder to resolve creditsScreenIndex.")]
-        public string creditsScreen = "Credits Screen";
-
-        [Tooltip("Name of the credits frame. Used by Canvas Builder to resolve creditsFrameIndex.")]
-        public string creditsFrame = "Credits";
-
-        [Header("Frame Selection")]
-        [Tooltip("Idle frame name. Used by Canvas Builder to resolve idleFrameIndex.")]
-        public string idleFrame = "Idle";
-
-        [Tooltip("Dialing frame name. Used by Canvas Builder to resolve dialingFrameIndex.")]
-        public string dialingFrame = "Outgoing Call";
-
-        [Tooltip("Incoming call frame name. Used by Canvas Builder to resolve incomingFrameIndex.")]
-        public string incomingFrame = "Incoming Call";
-
-        [Tooltip("In-call frame name. Used by Canvas Builder to resolve inCallFrameIndex.")]
-        public string inCallFrame = "Call Active";
-
-        [Tooltip("Call ended frame name. Used by Canvas Builder to resolve callEndedFrameIndex.")]
-        public string callEndedFrame = "Call Ended";
 
         [Serializable]
         public class Screen
         {
             public string name = "Screen1";
+            [Tooltip("Per-screen Scriban template override. Overrides the layout-level screenScribanTemplate for this screen only.")]
+            public ScribanTemplate scribanTemplate;
+            [Tooltip("Override the generated C# field name root (e.g. 'maintenanceMode' → maintenanceModeScreenIndex). Empty = derive from screen name.")]
+            public string fieldName = "";
 
             // --- Frames ---
             // Each Frame is a separate baked output with its own layers + atlas placement.
@@ -106,6 +78,11 @@ namespace VRPhoneUI
         public class Frame
         {
             public string name = "Frame1";
+            [Tooltip("Override the generated C# field name root (e.g. 'dialing' → dialingFrameIndex). Empty = derive from frame name.")]
+            public string fieldName = "";
+
+            [Tooltip("MQTT state value(s) that navigate to this frame (e.g. 'dialing' or 'idle,reset,conference'). Comma-separated. Empty = not MQTT-navigable.")]
+            public string mqttState = "";
 
             // Placement inside the atlas (pixel space, origin bottom-left)
             public RectInt atlasRectPx = new RectInt(0, 0, 512, 512);

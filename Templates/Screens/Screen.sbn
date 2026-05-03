@@ -1,0 +1,8 @@
+//[FIELDS]
+        [Header("{{ model.name }}")]
+        [SerializeField, Tooltip("Index of {{ model.name }} screen (populated by Canvas Builder).")]
+        private int {{ screen_field_name }}ScreenIndex = -1;
+{{ for frame in frames_meta }}
+        [SerializeField, Tooltip("Frame index for {{ frame.name }} (populated by Canvas Builder).")]
+        private int {{ frame.field_name }}FrameIndex = -1;
+{{ end }}

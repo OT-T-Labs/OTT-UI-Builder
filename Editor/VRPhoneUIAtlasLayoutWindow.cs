@@ -36,6 +36,11 @@ namespace VRPhoneUI.Editor
 
         private bool _rebuildPending = false;
 
+        // Debounced save: record when the last dirty change happened and flush
+        // after the layout hasn't been edited for SAVE_DEBOUNCE_SECONDS.
+        private const double SAVE_DEBOUNCE_SECONDS = 12.0;
+        private double _lastDirtyTime = -1;
+
         private bool CanBuildCanvas() =>
             _sceneRef != null &&
             _sceneRef.renderQuadRenderer != null &&
@@ -666,6 +671,31 @@ namespace VRPhoneUI.Editor
             Repaint();
         }
 
+        private void OnEnable()
+        {
+            EditorApplication.update += OnEditorUpdate;
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.update -= OnEditorUpdate;
+            FlushPendingSave();
+        }
+
+        private void OnEditorUpdate()
+        {
+            if (_lastDirtyTime < 0) return;
+            if (EditorApplication.timeSinceStartup - _lastDirtyTime < SAVE_DEBOUNCE_SECONDS) return;
+            FlushPendingSave();
+        }
+
+        private void FlushPendingSave()
+        {
+            _lastDirtyTime = -1;
+            if (layout != null)
+                AssetDatabase.SaveAssetIfDirty(layout);
+        }
+
         private void OnGUI()
         {
             layout = (VRPhoneUIAtlasLayout)EditorGUILayout.ObjectField(
@@ -698,6 +728,7 @@ namespace VRPhoneUI.Editor
                 if (change.changed)
                 {
                     EditorUtility.SetDirty(layout);
+                    _lastDirtyTime = EditorApplication.timeSinceStartup;
 
                     // Auto-rebuild: schedule a deferred canvas rebuild so rapid edits
                     // (e.g. typing in a text field) don't fire a rebuild on every keystroke.
@@ -729,6 +760,7 @@ namespace VRPhoneUI.Editor
                 {
                     if (GUILayout.Button(new GUIContent("Bake All", hasOutputFolder ? "Bake atlas texture, generate & attach Udon script, then rebuild canvas." : "Set Output Folder in Builder & Settings first."), EditorStyles.toolbarButton, GUILayout.Width(65)))
                     {
+                        AssetDatabase.SaveAssetIfDirty(layout);
                         var outPath = AssetDatabase.GetAssetPath(layout.outputFolder);
                         VRPhoneUIAtlasBaker.BakeScript(layout, outPath, bakeBaseName);
                         AttachControllerScript();
@@ -745,6 +777,7 @@ namespace VRPhoneUI.Editor
                 {
                     if (GUILayout.Button(new GUIContent("Bake Texture", hasOutputFolder ? "Re-export the atlas image only." : "Set Output Folder in Builder & Settings first."), EditorStyles.toolbarButton, GUILayout.Width(90)))
                     {
+                        AssetDatabase.SaveAssetIfDirty(layout);
                         VRPhoneUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
                         if (png) layout.existingAtlasPreview = png;
                         Debug.Log($"Baked texture: {png}");
@@ -1107,6 +1140,7 @@ namespace VRPhoneUI.Editor
                 {
                     if (GUILayout.Button("Build", GUILayout.Height(32)))
                     {
+                        AssetDatabase.SaveAssetIfDirty(layout);
                         if (_doBakeScript)
                         {
                             VRPhoneUIAtlasBaker.BakeScript(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName);
@@ -1270,25 +1304,58 @@ namespace VRPhoneUI.Editor
                         if (src != null)
                         {
                             InitializeFrames(src);
-                            var clone = CloneScreen(src);
 
-                            // Put it right next to the original by default (shift all frame atlas rects).
-                            var b = GetScreenAtlasBounds(src);
-                            int dx = Mathf.Max(1, b.width);
-                            OffsetScreenFrames(clone, dx, 0);
+                            // Place each cloned frame in a free atlas slot.
+                            // We accumulate the rects we've already reserved so each
+                            // subsequent frame doesn't collide with previous ones.
+                            var extraOccupied = new List<RectInt>();
+                            var frameRects = new List<RectInt>();
+                            bool atlasFull = false;
 
-                            clone.name = MakeUniqueScreenName(layout, $"{src.name} Copy");
+                            foreach (var srcFrame in src.frames)
+                            {
+                                if (srcFrame == null) { frameRects.Add(default); continue; }
+                                int fw = srcFrame.atlasRectPx.width;
+                                int fh = srcFrame.atlasRectPx.height;
 
-                            Undo.RecordObject(layout, "Clone Screen");
-                            layout.screens.Insert(selectedScreenIndex + 1, clone);
-                            selectedScreenIndex = selectedScreenIndex + 1;
-                            selectedFrameIndex = 0;
-                            selectedLayerIndex = -1;
-                            selectedInteractableIndex = -1;
-                            activeKind = ActiveKind.Layer;
+                                if (!TryFindFreeAtlasRect(layout, fw, fh, out var slot, extraOccupied))
+                                {
+                                    atlasFull = true;
+                                    break;
+                                }
+                                frameRects.Add(slot);
+                                extraOccupied.Add(slot);
+                            }
 
-                            EditorUtility.SetDirty(layout);
-                            GUI.FocusControl(null);
+                            if (atlasFull)
+                            {
+                                EditorUtility.DisplayDialog("Atlas Full",
+                                    $"Not enough free space in the {layout.atlasWidth}×{layout.atlasHeight} atlas " +
+                                    "to clone all frames of this screen.\n" +
+                                    "Increase the atlas size or remove unused frames first.",
+                                    "OK");
+                            }
+                            else
+                            {
+                                var clone = CloneScreen(src);
+                                for (int fi = 0; fi < clone.frames.Count && fi < frameRects.Count; fi++)
+                                {
+                                    if (clone.frames[fi] != null)
+                                        clone.frames[fi].atlasRectPx = frameRects[fi];
+                                }
+                                clone.name = MakeUniqueScreenName(layout, $"{src.name} Copy");
+
+                                Undo.RecordObject(layout, "Clone Screen");
+                                layout.screens.Insert(selectedScreenIndex + 1, clone);
+                                selectedScreenIndex = selectedScreenIndex + 1;
+                                selectedFrameIndex = 0;
+                                selectedLayerIndex = -1;
+                                selectedInteractableIndex = -1;
+                                activeKind = ActiveKind.Layer;
+
+                                EditorUtility.SetDirty(layout);
+                                GUI.FocusControl(null);
+                            }
                         }
                     }
 
@@ -1401,22 +1468,30 @@ namespace VRPhoneUI.Editor
                 if (GUILayout.Button("Add Frame (Clone)"))
                 {
                     var srcFrame = frame;
-                    var cloneFrame = CloneFrame(srcFrame);
-                    cloneFrame.name = MakeUniqueFrameName(screen, "Frame");
+                    int fw = srcFrame.atlasRectPx.width;
+                    int fh = srcFrame.atlasRectPx.height;
 
-                    // Put it right next to the source frame by default.
-                    var r = cloneFrame.atlasRectPx;
-                    r.x = srcFrame.atlasRectPx.x + srcFrame.atlasRectPx.width;
-                    r.y = srcFrame.atlasRectPx.y;
-                    cloneFrame.atlasRectPx = r;
+                    if (!TryFindFreeAtlasRect(layout, fw, fh, out var freeRect))
+                    {
+                        EditorUtility.DisplayDialog("Atlas Full",
+                            $"No free {fw}×{fh} region in the {layout.atlasWidth}×{layout.atlasHeight} atlas.\n" +
+                            "Increase the atlas size or remove unused frames first.",
+                            "OK");
+                    }
+                    else
+                    {
+                        var cloneFrame = CloneFrame(srcFrame);
+                        cloneFrame.name = MakeUniqueFrameName(screen, "Frame");
+                        cloneFrame.atlasRectPx = freeRect;
 
-                    Undo.RecordObject(layout, "Add Frame");
-                    screen.frames.Add(cloneFrame);
-                    selectedFrameIndex = screen.frames.Count - 1;
-                    selectedLayerIndex = -1;
-                    activeKind = ActiveKind.Layer;
-                    EditorUtility.SetDirty(layout);
-                    GUI.FocusControl(null);
+                        Undo.RecordObject(layout, "Add Frame");
+                        screen.frames.Add(cloneFrame);
+                        selectedFrameIndex = screen.frames.Count - 1;
+                        selectedLayerIndex = -1;
+                        activeKind = ActiveKind.Layer;
+                        EditorUtility.SetDirty(layout);
+                        GUI.FocusControl(null);
+                    }
                 }
 
                 using (new EditorGUI.DisabledScope(screen.frames.Count == 0))
@@ -2606,6 +2681,67 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 r.y += dy;
                 f.atlasRectPx = r;
             }
+        }
+
+        /// <summary>
+        /// Finds the first unoccupied rectangle of size (w×h) in the atlas by scanning candidate
+        /// positions derived from the edges of every existing frame across all screens.
+        /// <paramref name="extraOccupied"/> can supply rects already claimed in the same operation
+        /// (e.g. while placing multiple frames of a cloned screen sequentially).
+        /// Returns false if no such region exists (atlas full or frame too large).
+        /// </summary>
+        private static bool TryFindFreeAtlasRect(VRPhoneUIAtlasLayout layout, int w, int h, out RectInt found,
+                                                  List<RectInt> extraOccupied = null)
+        {
+            found = new RectInt(0, 0, w, h);
+            if (layout == null || w <= 0 || h <= 0) return false;
+
+            int aw = layout.atlasWidth;
+            int ah = layout.atlasHeight;
+            if (w > aw || h > ah) return false;
+
+            var occupied = new List<RectInt>();
+            if (layout.screens != null)
+            {
+                foreach (var s in layout.screens)
+                {
+                    if (s?.frames == null) continue;
+                    foreach (var f in s.frames)
+                    {
+                        if (f != null && f.atlasRectPx.width > 0 && f.atlasRectPx.height > 0)
+                            occupied.Add(f.atlasRectPx);
+                    }
+                }
+            }
+            if (extraOccupied != null)
+                occupied.AddRange(extraOccupied);
+
+            // Candidate x and y positions are 0 plus each right/bottom edge of an occupied rect.
+            // This is sufficient to find the tightest non-overlapping placement.
+            var xs = new HashSet<int> { 0 };
+            var ys = new HashSet<int> { 0 };
+            foreach (var r in occupied)
+            {
+                xs.Add(r.xMax);
+                ys.Add(r.yMax);
+            }
+
+            foreach (int cy in ys.Where(y => y + h <= ah).OrderBy(y => y))
+            {
+                foreach (int cx in xs.Where(x => x + w <= aw).OrderBy(x => x))
+                {
+                    var candidate = new RectInt(cx, cy, w, h);
+                    bool overlaps = occupied.Any(r =>
+                        candidate.x < r.xMax && candidate.xMax > r.x &&
+                        candidate.y < r.yMax && candidate.yMax > r.y);
+                    if (!overlaps)
+                    {
+                        found = candidate;
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private void DrawScreenPreviewCanvas()
