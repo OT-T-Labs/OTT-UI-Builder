@@ -1152,13 +1152,14 @@ namespace VRPhoneUI.Editor
 
             EditorGUILayout.Space(6);
 
+            bool isReadOnly    = layout != null && VRPhoneUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout));
             bool bakeBlocked   = (_doBakeScript || _doBakeTexture) && layout.outputFolder == null;
             bool canvasBlocked = _doBuildCanvas && !CanBuildCanvas();
             bool anyStep       = _doBakeScript || _doBakeTexture || _doBuildCanvas;
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUI.DisabledScope(!anyStep || bakeBlocked || canvasBlocked))
+                using (new EditorGUI.DisabledScope(!anyStep || bakeBlocked || canvasBlocked || isReadOnly))
                 {
                     if (GUILayout.Button("Build", GUILayout.Height(32)))
                     {
