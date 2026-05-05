@@ -373,8 +373,16 @@ namespace VRPhoneUI.Editor
 
             if (string.IsNullOrWhiteSpace(outputFolderAssetPath) || !outputFolderAssetPath.StartsWith("Assets", StringComparison.OrdinalIgnoreCase))
             {
-                Debug.LogError($"[VRPhoneUIAtlasBaker] Output folder must be inside the project (Assets/...). Got: '{outputFolderAssetPath}'");
-                return;
+                if (IsPackagesPath(outputFolderAssetPath))
+                {
+                    outputFolderAssetPath = "Assets/VRPhone Generated";
+                    Debug.LogWarning($"[VRPhoneUIAtlasBaker] Output folder is in read-only Packages/; redirecting output to '{outputFolderAssetPath}'. Use 'Checkout Atlas to Assets/' in the Settings tab to make this permanent.");
+                }
+                else
+                {
+                    Debug.LogError($"[VRPhoneUIAtlasBaker] Output folder must be inside the project (Assets/...). Got: '{outputFolderAssetPath}'");
+                    return;
+                }
             }
 
             if (!AssetDatabase.IsValidFolder(outputFolderAssetPath))
@@ -831,8 +839,13 @@ namespace VRPhoneUI.Editor
 
                 if (string.IsNullOrWhiteSpace(scriptFolderAssetPath) || !scriptFolderAssetPath.StartsWith("Assets", StringComparison.OrdinalIgnoreCase))
                 {
-                    Debug.LogError($"[VRPhoneUIAtlasBaker] Script output folder must be inside the project (Assets/...). Got: '{scriptFolderAssetPath}'");
-                    return;
+                    if (IsPackagesPath(scriptFolderAssetPath))
+                        scriptFolderAssetPath = defaultOutputFolderAssetPath; // already redirected by caller
+                    else
+                    {
+                        Debug.LogError($"[VRPhoneUIAtlasBaker] Script output folder must be inside the project (Assets/...). Got: '{scriptFolderAssetPath}'");
+                        return;
+                    }
                 }
 
                 EnsureFolderExists(scriptFolderAssetPath);
