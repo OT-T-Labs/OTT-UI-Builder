@@ -755,10 +755,12 @@ namespace VRPhoneUI.Editor
 
                 LoadBuilderPrefs();
 
-                bool hasOutputFolder = layout != null && layout.outputFolder != null;
+                bool isLayoutReadOnly = layout != null && VRPhoneUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout));
+                bool hasOutputFolder = layout != null && layout.outputFolder != null && !isLayoutReadOnly;
                 using (new EditorGUI.DisabledScope(!hasOutputFolder))
                 {
-                    if (GUILayout.Button(new GUIContent("Bake All", hasOutputFolder ? "Bake atlas texture, generate & attach Udon script, then rebuild canvas." : "Set Output Folder in Builder & Settings first."), EditorStyles.toolbarButton, GUILayout.Width(65)))
+                    string bakeAllTooltip = isLayoutReadOnly ? "Checkout atlas to Assets/ first (see Settings tab)." : hasOutputFolder ? "Bake atlas texture, generate & attach Udon script, then rebuild canvas." : "Set Output Folder in Builder & Settings first.";
+                    if (GUILayout.Button(new GUIContent("Bake All", bakeAllTooltip), EditorStyles.toolbarButton, GUILayout.Width(65)))
                     {
                         AssetDatabase.SaveAssetIfDirty(layout);
                         var outPath = AssetDatabase.GetAssetPath(layout.outputFolder);
@@ -775,7 +777,8 @@ namespace VRPhoneUI.Editor
 
                 using (new EditorGUI.DisabledScope(!hasOutputFolder))
                 {
-                    if (GUILayout.Button(new GUIContent("Bake Texture", hasOutputFolder ? "Re-export the atlas image only." : "Set Output Folder in Builder & Settings first."), EditorStyles.toolbarButton, GUILayout.Width(90)))
+                    string bakeTexTooltip = isLayoutReadOnly ? "Checkout atlas to Assets/ first (see Settings tab)." : hasOutputFolder ? "Re-export the atlas image only." : "Set Output Folder in Builder & Settings first.";
+                    if (GUILayout.Button(new GUIContent("Bake Texture", bakeTexTooltip), EditorStyles.toolbarButton, GUILayout.Width(90)))
                     {
                         AssetDatabase.SaveAssetIfDirty(layout);
                         VRPhoneUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
@@ -1099,6 +1102,25 @@ namespace VRPhoneUI.Editor
             }
 
             DrawSectionSeparator();
+
+            // -- Atlas Checkout (read-only package warning) ----------------
+            if (layout != null && VRPhoneUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout)))
+            {
+                EditorGUILayout.HelpBox(
+                    "This atlas lives in a read-only package directory. Check it out to Assets/ before baking or editing output paths.",
+                    MessageType.Warning);
+                if (GUILayout.Button("Checkout Atlas to Assets/"))
+                {
+                    var checkedOut = VRPhoneUIAtlasBaker.CheckoutAtlas(layout);
+                    if (checkedOut != null)
+                    {
+                        layout = checkedOut;
+                        EditorUtility.SetDirty(layout);
+                        Repaint();
+                    }
+                }
+                EditorGUILayout.Space(6);
+            }
 
             // -- Bake / Build ---------------------------------------------
             EditorGUILayout.LabelField("Bake / Build", EditorStyles.boldLabel);

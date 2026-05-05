@@ -401,6 +401,87 @@ namespace VRPhoneUI.Editor
                 BakeScript(layout, outputFolderAssetPath, baseName);
         }
 
+        // -------------------- Atlas Checkout --------------------
+
+        public static bool IsPackagesPath(string assetPath) =>
+            !string.IsNullOrEmpty(assetPath) &&
+            assetPath.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Copies a layout asset from Packages/ into a user-chosen Assets/ folder,
+        /// rewires outputFolder and mainScriptOutputFolder to the same destination,
+        /// and returns the checked-out layout. Returns null if cancelled or on error.
+        /// </summary>
+        public static VRPhoneUIAtlasLayout CheckoutAtlas(VRPhoneUIAtlasLayout layout)
+        {
+            if (layout == null) return null;
+
+            var srcPath = AssetDatabase.GetAssetPath(layout);
+            if (!IsPackagesPath(srcPath))
+                return layout;
+
+            var absDestDir = EditorUtility.OpenFolderPanel(
+                "Checkout Atlas — Choose Destination in Assets/", "Assets", "");
+            if (string.IsNullOrEmpty(absDestDir)) return null;
+
+            absDestDir = absDestDir.Replace('\\', '/');
+            var projectRoot = Directory.GetParent(Application.dataPath)!.FullName.Replace('\\', '/');
+
+            if (!absDestDir.StartsWith(projectRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                EditorUtility.DisplayDialog("Invalid Destination",
+                    "Choose a folder inside this Unity project.", "OK");
+                return null;
+            }
+
+            var destDir  = "Assets" + absDestDir.Substring(projectRoot.Length).Replace('\\', '/');
+            var destPath = CombineAssetPath(destDir, Path.GetFileName(srcPath));
+
+            if (!AssetDatabase.IsValidFolder(destDir))
+            {
+                EditorUtility.DisplayDialog("Invalid Destination",
+                    $"Folder not found in AssetDatabase:\n{destDir}", "OK");
+                return null;
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<VRPhoneUIAtlasLayout>(destPath) != null &&
+                !EditorUtility.DisplayDialog("File Exists",
+                    $"An atlas already exists at:\n{destPath}\n\nOverwrite?", "Overwrite", "Cancel"))
+                return null;
+
+            if (!AssetDatabase.CopyAsset(srcPath, destPath))
+            {
+                Debug.LogError($"[VRPhoneUIAtlasBaker] Checkout failed: could not copy {srcPath} → {destPath}");
+                return null;
+            }
+
+            AssetDatabase.ImportAsset(destPath, ImportAssetOptions.ForceUpdate);
+            var newLayout = AssetDatabase.LoadAssetAtPath<VRPhoneUIAtlasLayout>(destPath);
+            if (newLayout == null)
+            {
+                Debug.LogError("[VRPhoneUIAtlasBaker] Checkout failed: could not load the copied atlas.");
+                return null;
+            }
+
+            // Rewire outputFolder if it points into Packages/ or is unset
+            var outFolderPath = newLayout.outputFolder != null
+                ? AssetDatabase.GetAssetPath(newLayout.outputFolder) : null;
+            if (string.IsNullOrEmpty(outFolderPath) || IsPackagesPath(outFolderPath))
+                newLayout.outputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(destDir);
+
+            // Rewire mainScriptOutputFolder if it points into Packages/
+            var scriptFolderPath = newLayout.mainScriptOutputFolder != null
+                ? AssetDatabase.GetAssetPath(newLayout.mainScriptOutputFolder) : null;
+            if (!string.IsNullOrEmpty(scriptFolderPath) && IsPackagesPath(scriptFolderPath))
+                newLayout.mainScriptOutputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(destDir);
+
+            EditorUtility.SetDirty(newLayout);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log($"[VRPhoneUIAtlasBaker] Checked out atlas to {destPath}");
+            return newLayout;
+        }
+
         // -------------------- Script generation --------------------
 
         private static string CombineAssetPath(string folderAssetPath, string fileOrSubpath)
