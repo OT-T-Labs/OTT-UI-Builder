@@ -649,6 +649,8 @@ internal static class VRPhoneUICanvasBuilder_Internal
                     output.transition = Selectable.Transition.None;
                     output.scrollSensitivity = 0f; // Prevent VRChat locomotion input from scrolling the text
 
+                    output.interactable = false;
+
                     // Also ensure the Text is not raycast-targeting
                     if (output.textComponent != null) output.textComponent.raycastTarget = false;
                     if (output.placeholder != null) output.placeholder.raycastTarget = false;

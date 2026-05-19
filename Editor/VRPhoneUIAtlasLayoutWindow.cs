@@ -633,6 +633,7 @@ namespace VRPhoneUI.Editor
         private bool showAtlasMiniMap = true;
         private float atlasMiniMapWidth = 220f;
         private bool atlasMiniMapShowLayers = true;
+        private bool atlasMiniMapShowInteractables = true;
 
         private bool _templateValidationFoldout = false;
 
@@ -1213,12 +1214,6 @@ namespace VRPhoneUI.Editor
         private void DrawEditorTab()
         {
             DrawTopBar();
-
-            layout.snapToGrid = EditorGUILayout.ToggleLeft("Snap To Grid", layout.snapToGrid);
-            using (new EditorGUI.DisabledScope(!layout.snapToGrid))
-                layout.gridSize = EditorGUILayout.IntSlider("Grid Size", layout.gridSize, 1, 64);
-
-            EditorGUILayout.Space(6);
             DrawSplitView();
         }
 
@@ -1245,34 +1240,7 @@ namespace VRPhoneUI.Editor
                         );
                         using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true)))
                         {
-                            // Controls + minimap row (minimap is NOT an overlay anymore)
-                        var haveActive = TryGetActiveScreenFrame(out var mmScreen, out var mmFrame);
-
-                        using (new EditorGUILayout.HorizontalScope(GUILayout.ExpandWidth(true)))
-                        {
-                            using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(true)))
-                            {
-                                EditorGUILayout.HelpBox(
-                                    "Controls:\n" +
-                                    "* Mouse Wheel: Scroll\n" +
-                                    "* Ctrl + Mouse Wheel: Zoom\n" +
-                                    "* Middle Mouse Drag or Alt + Left Drag: Pan\n" +
-                                    "* Left Drag on selected item: Move (if not locked)\n" +
-                                    "Selection is done via the lists only (canvas never changes selection).",
-                                    MessageType.Info
-                                );
-                            }
-
-                            if (showAtlasMiniMap)
-                            {
-                                using (new GUILayout.VerticalScope(GUILayout.Width(atlasMiniMapWidth)))
-                                {
-                                    DrawAtlasMiniMapInline(haveActive ? mmScreen : null, haveActive ? mmFrame : null);
-                                }
-                            }
-                        }
-
-                        DrawScreenPreviewCanvas();
+                            DrawScreenPreviewCanvas();
                         }
 
                         using (new GUILayout.VerticalScope(GUILayout.Width(380f), GUILayout.ExpandHeight(true)))
@@ -1626,6 +1594,41 @@ namespace VRPhoneUI.Editor
                         EditorUtility.SetDirty(layout);
                         GUI.FocusControl(null);
                     }
+
+                    if (GUILayout.Button("Clone to Frame...") && srcLayer != null)
+                    {
+                        var layerToClone = srcLayer;
+                        var menu = new GenericMenu();
+                        for (int si = 0; si < layout.screens.Count; si++)
+                        {
+                            var scr = layout.screens[si];
+                            if (scr?.frames == null) continue;
+                            for (int fi = 0; fi < scr.frames.Count; fi++)
+                            {
+                                var targetFrame = scr.frames[fi];
+                                if (targetFrame == null) continue;
+                                bool isCurrent = si == selectedScreenIndex && fi == selectedFrameIndex;
+                                var label = new GUIContent($"{scr.name}/{targetFrame.name}" + (isCurrent ? " (current)" : ""));
+                                if (isCurrent)
+                                {
+                                    menu.AddDisabledItem(label);
+                                }
+                                else
+                                {
+                                    var capturedFrame = targetFrame;
+                                    menu.AddItem(label, false, () =>
+                                    {
+                                        capturedFrame.layers ??= new List<VRPhoneUIAtlasLayout.Layer>();
+                                        int nextOrder = capturedFrame.layers.Count == 0 ? 0 : capturedFrame.layers.Max(l => l?.order ?? 0) + 1;
+                                        Undo.RecordObject(layout, "Clone Layer to Frame");
+                                        capturedFrame.layers.Add(DeepCopyLayer(layerToClone, nextOrder));
+                                        EditorUtility.SetDirty(layout);
+                                    });
+                                }
+                            }
+                        }
+                        menu.ShowAsContext();
+                    }
                 }
 
                 if (GUILayout.Button("Add Layers via Selection (Textures/Sprites)"))
@@ -1698,17 +1701,19 @@ namespace VRPhoneUI.Editor
                     var layer = item.layer;
                     int idx = item.idx;
 
+                    bool isSel = idx == selectedLayerIndex && activeKind == ActiveKind.Layer;
                     var savedBg = GUI.backgroundColor;
                     if (displayIdx % 2 != 0)
                         GUI.backgroundColor = EditorGUIUtility.isProSkin
                             ? new Color(0.24f, 0.24f, 0.24f)
                             : new Color(0.82f, 0.82f, 0.82f);
-                    using (new EditorGUILayout.VerticalScope("box"))
+                    Rect layerRowRect = default;
+                    using (var layerScope = new EditorGUILayout.VerticalScope("box"))
                     {
+                        layerRowRect = layerScope.rect;
                         GUI.backgroundColor = savedBg;
                         using (new EditorGUILayout.HorizontalScope())
                         {
-                            bool isSel = (idx == selectedLayerIndex) && (activeKind == ActiveKind.Layer);
                             string rowLabel = "Select Layer";
 
                             if (GUILayout.Button(rowLabel, EditorStyles.miniButton))
@@ -1924,10 +1929,22 @@ namespace VRPhoneUI.Editor
                             }
                         }
 
-                        if ((idx == selectedLayerIndex) && activeKind == ActiveKind.Layer)
+                        if (isSel)
                             EditorGUILayout.HelpBox("Selected layer (drag target + outline).", MessageType.None);
                     }
                     GUI.backgroundColor = savedBg;
+
+                    if (isSel && Event.current.type == EventType.Repaint)
+                    {
+                        const int b = 2;
+                        var selColor = EditorGUIUtility.isProSkin
+                            ? new Color(0.25f, 0.55f, 1f)
+                            : new Color(0.1f, 0.4f, 0.9f);
+                        EditorGUI.DrawRect(new Rect(layerRowRect.x,        layerRowRect.y,        layerRowRect.width, b),              selColor);
+                        EditorGUI.DrawRect(new Rect(layerRowRect.x,        layerRowRect.yMax - b, layerRowRect.width, b),              selColor);
+                        EditorGUI.DrawRect(new Rect(layerRowRect.x,        layerRowRect.y,        b, layerRowRect.height),             selColor);
+                        EditorGUI.DrawRect(new Rect(layerRowRect.xMax - b, layerRowRect.y,        b, layerRowRect.height),             selColor);
+                    }
                 }
             }
             else
@@ -1964,6 +1981,31 @@ namespace VRPhoneUI.Editor
                 if (screen.interactables == null)
                     screen.interactables = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Interactable>();
 
+                layout.snapToGrid = EditorGUILayout.ToggleLeft("Snap To Grid", layout.snapToGrid);
+                using (new EditorGUI.DisabledScope(!layout.snapToGrid))
+                    layout.gridSize = EditorGUILayout.IntSlider("Grid Size", layout.gridSize, 1, 64);
+
+                EditorGUILayout.Space(4);
+
+                EditorGUILayout.HelpBox(
+                    "Controls:\n" +
+                    "* Mouse Wheel: Scroll\n" +
+                    "* Ctrl + Mouse Wheel: Zoom\n" +
+                    "* Middle Mouse Drag or Alt + Left Drag: Pan\n" +
+                    "* Left Drag on selected item: Move (if not locked)\n" +
+                    "Selection is done via the lists only (canvas never changes selection).",
+                    MessageType.Info
+                );
+
+                EditorGUILayout.Space(4);
+
+                if (showAtlasMiniMap)
+                {
+                    var haveActive = TryGetActiveScreenFrame(out var mmScreen, out var mmFrame);
+                    DrawAtlasMiniMapInline(haveActive ? mmScreen : null, haveActive ? mmFrame : null);
+                    EditorGUILayout.Space(4);
+                }
+
                 DrawTemplateValidation();
 
                 using (new EditorGUILayout.HorizontalScope())
@@ -1993,6 +2035,34 @@ namespace VRPhoneUI.Editor
                         Repaint();
                     }
 
+                    if (GUILayout.Button("Clone", GUILayout.Width(60)) && screen.interactables.Count > 0)
+                    {
+                        var srcIdx = Mathf.Clamp(selectedInteractableIndex, 0, screen.interactables.Count - 1);
+                        var src = screen.interactables[srcIdx];
+                        var clone = new VRPhoneUIAtlasLayout.Interactable
+                        {
+                            name = src.name + " (Clone)",
+                            type = src.type,
+                            screenName = src.screenName,
+                            value = src.value,
+                            rectPx = src.rectPx,
+                            enabled = src.enabled,
+                            locked = src.locked,
+                            scribanTemplate = src.scribanTemplate
+                        };
+                        clone.options = CloneInteractableOptions(src.options);
+                        clone.EnsureOptionsType();
+
+                        Undo.RecordObject(layout, "Clone Interactable");
+                        screen.interactables.Insert(srcIdx + 1, clone);
+
+                        selectedInteractableIndex = srcIdx + 1;
+                        activeKind = ActiveKind.Interactable;
+                        EditorUtility.SetDirty(layout);
+                        GUI.FocusControl(null);
+                        Repaint();
+                    }
+
                     GUILayout.FlexibleSpace();
                     EditorGUILayout.LabelField($"{screen.interactables.Count} total", EditorStyles.miniLabel, GUILayout.Width(70));
                 }
@@ -2016,13 +2086,16 @@ namespace VRPhoneUI.Editor
                             // New schema: keep options aligned (safe even if editor changed type elsewhere)
                             it.EnsureOptionsType();
 
+                            bool isSel = idx == selectedInteractableIndex && activeKind == ActiveKind.Interactable;
                             var savedBg = GUI.backgroundColor;
                             if (idx % 2 != 0)
                                 GUI.backgroundColor = EditorGUIUtility.isProSkin
                                     ? new Color(0.24f, 0.24f, 0.24f)
                                     : new Color(0.82f, 0.82f, 0.82f);
-                            using (new EditorGUILayout.VerticalScope("box"))
+                            Rect interactableRowRect = default;
+                            using (var interactableScope = new EditorGUILayout.VerticalScope("box"))
                             {
+                                interactableRowRect = interactableScope.rect;
                                 GUI.backgroundColor = savedBg;
                                 using (new EditorGUILayout.HorizontalScope())
                                 {
@@ -2035,7 +2108,7 @@ namespace VRPhoneUI.Editor
                                     }
 
                                     GUILayout.FlexibleSpace();
-                                    it.enabled = GUILayout.Toggle(it.enabled, "On", EditorStyles.miniButtonLeft, GUILayout.Width(40));
+                                    it.enabled = GUILayout.Toggle(it.enabled, "Enabled", EditorStyles.miniButtonLeft, GUILayout.Width(55));
                                     it.locked = GUILayout.Toggle(it.locked, "Lock", EditorStyles.miniButtonMid, GUILayout.Width(50));
 
                                     if (GUILayout.Button("Remove", EditorStyles.miniButtonRight, GUILayout.Width(60)))
@@ -2103,10 +2176,22 @@ namespace VRPhoneUI.Editor
                                 // ---- NEW: Type-specific settings UI ----
                                 DrawInteractableOptionsUI(it);
 
-                                if ((idx == selectedInteractableIndex) && activeKind == ActiveKind.Interactable)
+                                if (isSel)
                                     EditorGUILayout.HelpBox("Selected interactable (drag target + outline).", MessageType.None);
                             }
                             GUI.backgroundColor = savedBg;
+
+                            if (isSel && Event.current.type == EventType.Repaint)
+                            {
+                                const int b = 2;
+                                var selColor = EditorGUIUtility.isProSkin
+                                    ? new Color(0.25f, 0.55f, 1f)
+                                    : new Color(0.1f, 0.4f, 0.9f);
+                                EditorGUI.DrawRect(new Rect(interactableRowRect.x,        interactableRowRect.y,        interactableRowRect.width, b),                   selColor);
+                                EditorGUI.DrawRect(new Rect(interactableRowRect.x,        interactableRowRect.yMax - b, interactableRowRect.width, b),                   selColor);
+                                EditorGUI.DrawRect(new Rect(interactableRowRect.x,        interactableRowRect.y,        b, interactableRowRect.height),                  selColor);
+                                EditorGUI.DrawRect(new Rect(interactableRowRect.xMax - b, interactableRowRect.y,        b, interactableRowRect.height),                  selColor);
+                            }
                         }
                     }
                     else
@@ -3127,6 +3212,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                     GUILayout.Label("Atlas Mini Map", EditorStyles.miniBoldLabel);
                     GUILayout.FlexibleSpace();
                     atlasMiniMapShowLayers = GUILayout.Toggle(atlasMiniMapShowLayers, "Layers", EditorStyles.miniButton, GUILayout.Width(60));
+                    atlasMiniMapShowInteractables = GUILayout.Toggle(atlasMiniMapShowInteractables, "Interactables", EditorStyles.miniButton, GUILayout.Width(80));
                 }
 
                 // Reserve a fixed drawing area inside the panel
@@ -3366,6 +3452,22 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                                     new Vector3(lr.xMin, lr.yMin));
                             }
                         }
+
+                        // Optional: interactable boxes (relative to the frame)
+                        if (atlasMiniMapShowInteractables && s.interactables != null && f.atlasRectPx.width > 0 && f.atlasRectPx.height > 0)
+                        {
+                            foreach (var it in s.interactables.Where(x => x != null && x.enabled))
+                            {
+                                Rect ir = LayerPxToMiniMap(fr, f.atlasRectPx.width, f.atlasRectPx.height, it.rectPx);
+                                Handles.color = isActive ? new Color(0.3f, 1f, 0.5f, 0.6f) : new Color(0.3f, 1f, 0.5f, 0.25f);
+                                Handles.DrawAAPolyLine(1f,
+                                    new Vector3(ir.xMin, ir.yMin),
+                                    new Vector3(ir.xMax, ir.yMin),
+                                    new Vector3(ir.xMax, ir.yMax),
+                                    new Vector3(ir.xMin, ir.yMax),
+                                    new Vector3(ir.xMin, ir.yMin));
+                            }
+                        }
                     }
                 }
             }
@@ -3538,6 +3640,51 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             dst.SetKeys(src.colorKeys, src.alphaKeys);
             dst.mode = src.mode;
             return dst;
+        }
+
+        private static VRPhoneUIAtlasLayout.Layer DeepCopyLayer(VRPhoneUIAtlasLayout.Layer src, int order)
+        {
+            return new VRPhoneUIAtlasLayout.Layer
+            {
+                name              = src.name + " (Clone)",
+                order             = order,
+                enabled           = src.enabled,
+                locked            = src.locked,
+                sourceType        = src.sourceType,
+                texture           = src.texture,
+                sprite            = src.sprite,
+                solidColor        = src.solidColor,
+                colorFillMode     = src.colorFillMode,
+                gradientDirection = src.gradientDirection,
+                colorFillGradient = CopyGradient(src.colorFillGradient),
+                tint              = src.tint,
+                useTintGradient   = src.useTintGradient,
+                tintGradient      = CopyGradient(src.tintGradient),
+                tintGradientDirection = src.tintGradientDirection,
+                textSource = src.textSource == null ? null : new VRPhoneUIAtlasLayout.Layer.TextSource
+                {
+                    text      = src.textSource.text,
+                    font      = src.textSource.font,
+                    fontStyle = src.textSource.fontStyle,
+                    autoSize  = src.textSource.autoSize,
+                    fontSize  = src.textSource.fontSize,
+                    minSize   = src.textSource.minSize,
+                    maxSize   = src.textSource.maxSize,
+                    color     = src.textSource.color,
+                    alignment = src.textSource.alignment,
+                    wordWrap  = src.textSource.wordWrap,
+                    padding   = src.textSource.padding,
+                },
+                rectPx         = src.rectPx,
+                rotationDeg    = src.rotationDeg,
+                repeatX        = src.repeatX,
+                repeatY        = src.repeatY,
+                repeatSpacingX = src.repeatSpacingX,
+                repeatSpacingY = src.repeatSpacingY,
+                clipToRect     = src.clipToRect,
+                clipRectPx     = src.clipRectPx,
+                preserveAlpha  = src.preserveAlpha,
+            };
         }
 
         private static readonly Dictionary<string, Texture2D> s_gradTexCache = new();

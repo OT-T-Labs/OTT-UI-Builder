@@ -620,7 +620,9 @@ namespace VRPhoneUI.Editor
             string raw;
             if (it.type == VRPhoneUIAtlasLayout.Interactable.InteractableType.Button)
             {
-                raw = it.screenName + "_" + it.name + "_" + it.value;
+                raw = string.IsNullOrEmpty(it.value)
+                    ? it.screenName + "_" + it.name
+                    : it.screenName + "_" + it.name + "_" + it.value;
             }
             else
             {
