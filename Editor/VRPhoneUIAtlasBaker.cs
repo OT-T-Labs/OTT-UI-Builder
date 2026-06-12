@@ -381,6 +381,17 @@ namespace VRPhoneUI.Editor
                 return;
             }
 
+            // A packaged layout is auto-checked-out to Assets/ first, so the layout, the baked
+            // atlas, and the generated controller all live together in one editable folder.
+            var editable = EnsureEditableLayout(layout);
+            if (!ReferenceEquals(editable, layout))
+            {
+                layout = editable;
+                var checkoutFolder = layout.outputFolder != null ? AssetDatabase.GetAssetPath(layout.outputFolder) : null;
+                if (!string.IsNullOrEmpty(checkoutFolder))
+                    outputFolderAssetPath = checkoutFolder;
+            }
+
             // Be forgiving: if a file path was passed by accident, use its directory.
             outputFolderAssetPath = GetFolderAssetPath(outputFolderAssetPath);
 
@@ -422,6 +433,16 @@ namespace VRPhoneUI.Editor
             string baseName,
             out Texture2D bakedAtlas)
         {
+            // Auto-checkout packaged layouts before any baking (see BakeScript).
+            var editable = EnsureEditableLayout(layout);
+            if (!ReferenceEquals(editable, layout))
+            {
+                layout = editable;
+                var checkoutFolder = layout != null && layout.outputFolder != null ? AssetDatabase.GetAssetPath(layout.outputFolder) : null;
+                if (!string.IsNullOrEmpty(checkoutFolder))
+                    outputFolderAssetPath = checkoutFolder;
+            }
+
             BakeTexture(layout, outputFolderAssetPath, baseName, out bakedAtlas);
 
             if (layout != null && layout.generateScript)
@@ -433,6 +454,10 @@ namespace VRPhoneUI.Editor
         public static bool IsPackagesPath(string assetPath) =>
             !string.IsNullOrEmpty(assetPath) &&
             assetPath.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Default destination for non-interactive (automatic) checkouts. Matches the
+        /// legacy bake output redirect so projects that already baked keep a single output folder.</summary>
+        public const string AutoCheckoutFolder = "Assets/VRPhone Generated";
 
         /// <summary>
         /// Copies a layout asset from Packages/ into a user-chosen Assets/ folder,
@@ -476,6 +501,31 @@ namespace VRPhoneUI.Editor
                     $"An atlas already exists at:\n{destPath}\n\nOverwrite?", "Overwrite", "Cancel"))
                 return null;
 
+            return CheckoutAtlas(layout, destDir);
+        }
+
+        /// <summary>
+        /// Non-interactive checkout core: copies the packaged layout into destDir (created if
+        /// missing), stamps sourceLayoutGuid for checkout discovery, rewires the output folders,
+        /// and repoints any scene VRPhoneUICanvasBuilder that referenced the packaged layout.
+        /// </summary>
+        public static VRPhoneUIAtlasLayout CheckoutAtlas(VRPhoneUIAtlasLayout layout, string destDir)
+        {
+            if (layout == null) return null;
+
+            var srcPath = AssetDatabase.GetAssetPath(layout);
+            if (!IsPackagesPath(srcPath))
+                return layout;
+
+            EnsureFolderExists(destDir);
+            if (!AssetDatabase.IsValidFolder(destDir))
+            {
+                Debug.LogError($"[VRPhoneUIAtlasBaker] Checkout failed: destination folder could not be created: '{destDir}'");
+                return null;
+            }
+
+            var destPath = CombineAssetPath(destDir, Path.GetFileName(srcPath));
+
             if (!AssetDatabase.CopyAsset(srcPath, destPath))
             {
                 Debug.LogError($"[VRPhoneUIAtlasBaker] Checkout failed: could not copy {srcPath} → {destPath}");
@@ -489,6 +539,9 @@ namespace VRPhoneUI.Editor
                 Debug.LogError("[VRPhoneUIAtlasBaker] Checkout failed: could not load the copied atlas.");
                 return null;
             }
+
+            // Provenance: lets EnsureEditableLayout find and reuse this checkout later.
+            newLayout.sourceLayoutGuid = AssetDatabase.AssetPathToGUID(srcPath);
 
             // Rewire outputFolder if it points into Packages/ or is unset
             var outFolderPath = newLayout.outputFolder != null
@@ -505,8 +558,80 @@ namespace VRPhoneUI.Editor
             EditorUtility.SetDirty(newLayout);
             AssetDatabase.SaveAssets();
 
+            RewireSceneBuilders(layout, newLayout);
+
             Debug.Log($"[VRPhoneUIAtlasBaker] Checked out atlas to {destPath}");
             return newLayout;
+        }
+
+        /// <summary>Repoints VRPhoneUICanvasBuilder components in loaded scenes from the packaged
+        /// layout to its checkout, so canvas builds and bakes target the editable copy.</summary>
+        private static void RewireSceneBuilders(VRPhoneUIAtlasLayout from, VRPhoneUIAtlasLayout to)
+        {
+            if (from == null || to == null) return;
+            foreach (var builder in UnityEngine.Object.FindObjectsOfType<VRPhoneUICanvasBuilder>(true))
+            {
+                if (builder.atlasLayout == from)
+                {
+                    Undo.RecordObject(builder, "Rewire Atlas Layout to Checkout");
+                    builder.atlasLayout = to;
+                    EditorUtility.SetDirty(builder);
+                    Debug.Log($"[VRPhoneUIAtlasBaker] Rewired '{builder.name}' canvas builder to the checked-out atlas.", builder);
+                }
+            }
+        }
+
+        /// <summary>Finds an existing checkout of the given packaged layout (an Assets/ layout
+        /// whose sourceLayoutGuid matches), or null.</summary>
+        public static VRPhoneUIAtlasLayout FindExistingCheckout(VRPhoneUIAtlasLayout packagedLayout)
+        {
+            if (packagedLayout == null) return null;
+            var srcGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(packagedLayout));
+            if (string.IsNullOrEmpty(srcGuid)) return null;
+
+            foreach (var guid in AssetDatabase.FindAssets("t:VRPhoneUIAtlasLayout"))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (IsPackagesPath(path)) continue;
+                var candidate = AssetDatabase.LoadAssetAtPath<VRPhoneUIAtlasLayout>(path);
+                if (candidate != null && candidate.sourceLayoutGuid == srcGuid)
+                    return candidate;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Returns an editable (Assets/) layout for the given one. Layouts already in Assets/ are
+        /// returned as-is. For packaged layouts this reuses an existing checkout (via
+        /// sourceLayoutGuid) or performs an automatic checkout to <see cref="AutoCheckoutFolder"/>.
+        /// Returns the original layout if checkout fails. Also callable via reflection from the
+        /// OTT Labs MCP handlers, which guard their layout mutations with it.
+        /// </summary>
+        public static VRPhoneUIAtlasLayout EnsureEditableLayout(VRPhoneUIAtlasLayout layout)
+        {
+            if (layout == null) return null;
+
+            var path = AssetDatabase.GetAssetPath(layout);
+            if (!IsPackagesPath(path))
+                return layout;
+
+            var existing = FindExistingCheckout(layout);
+            if (existing != null)
+            {
+                Debug.Log($"[VRPhoneUIAtlasBaker] Using existing checkout '{AssetDatabase.GetAssetPath(existing)}' for packaged layout '{path}'.");
+                RewireSceneBuilders(layout, existing);
+                return existing;
+            }
+
+            var checkedOut = CheckoutAtlas(layout, AutoCheckoutFolder);
+            if (checkedOut == null)
+            {
+                Debug.LogWarning($"[VRPhoneUIAtlasBaker] Auto-checkout of '{path}' failed; continuing with the packaged (read-only) layout.");
+                return layout;
+            }
+
+            Debug.Log($"[VRPhoneUIAtlasBaker] Auto-checked-out packaged layout '{path}' to '{AssetDatabase.GetAssetPath(checkedOut)}'.");
+            return checkedOut;
         }
 
         // -------------------- Script generation --------------------

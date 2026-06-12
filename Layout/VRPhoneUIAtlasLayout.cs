@@ -10,6 +10,9 @@ namespace VRPhoneUI
     [CreateAssetMenu(menuName = "OTT Labs/UdonMQTT/VR Phone UI/Atlas Layout", fileName = "VRPhoneUIAtlasLayout")]
     public class VRPhoneUIAtlasLayout : ScriptableObject
     {
+        [Tooltip("GUID of the packaged layout this asset was checked out from. Set automatically by Atlas Checkout; lets the tooling reuse an existing checkout instead of creating duplicates.")]
+        [HideInInspector] public string sourceLayoutGuid = "";
+
         public int atlasWidth = 2048;
         public int atlasHeight = 2048;
 
