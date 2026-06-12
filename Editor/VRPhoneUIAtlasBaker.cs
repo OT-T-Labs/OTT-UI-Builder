@@ -17,6 +17,19 @@ namespace VRPhoneUI.Editor
 {
     public static class VRPhoneUIAtlasBaker
     {
+        // -------------------- Canonical controller GUIDs --------------------
+        // The shipped phone prefab references the GENERATED controller by GUID:
+        //   - UdonSharp proxy component   -> VRPhoneController.cs    (CANONICAL_CONTROLLER_SCRIPT_GUID)
+        //   - UdonBehaviour programSource -> VRPhoneController.asset (CANONICAL_CONTROLLER_ASSET_GUID)
+        // The release ZIP excludes both generated files, so on a fresh VPM install those
+        // references are missing until the first bake. Emitting the same GUIDs on first
+        // bake lets the prefab heal itself with no manual rewiring. These constants MUST
+        // match the references serialized in 'Prefabs/video-phone-public low poly.prefab'.
+        private const string CANONICAL_CONTROLLER_SCRIPT_GUID = "3854af991b5a3094ebb17be4150712f0";
+        private const string CANONICAL_CONTROLLER_ASSET_GUID  = "b708dee253e59494ab82bcf4e2beca3e";
+        // UdonSharpProgramAsset script GUID (ships with the VRChat Worlds SDK).
+        private const string UDONSHARP_PROGRAM_ASSET_SCRIPT_GUID = "c333ccfdd0cbdbc4ca30cef2dd6e6b9b";
+
         // -------------------- Scriban rendering --------------------
 
         private static bool TryRenderTemplateText(string templateText, object model, out string rendered, out string error, Dictionary<string, object> extra = null)
@@ -387,8 +400,14 @@ namespace VRPhoneUI.Editor
 
             if (!AssetDatabase.IsValidFolder(outputFolderAssetPath))
             {
-                Debug.LogError($"[VRPhoneUIAtlasBaker] Output folder does not exist: '{outputFolderAssetPath}'");
-                return;
+                // The Packages/ redirect target (or a configured folder) may not exist yet —
+                // first bake after a fresh VPM install. Create it instead of failing.
+                EnsureFolderExists(outputFolderAssetPath);
+                if (!AssetDatabase.IsValidFolder(outputFolderAssetPath))
+                {
+                    Debug.LogError($"[VRPhoneUIAtlasBaker] Output folder does not exist and could not be created: '{outputFolderAssetPath}'");
+                    return;
+                }
             }
 
             if (string.IsNullOrWhiteSpace(baseName))
@@ -1134,7 +1153,9 @@ namespace VRPhoneUI.Editor
                 var outAssetPath = CombineAssetPath(scriptFolderAssetPath, fileName);
 
                 File.WriteAllText(outAbsPath, mainCode, Encoding.UTF8);
+                TryPinCanonicalControllerScriptGuid(outAbsPath, className);
                 AssetDatabase.ImportAsset(outAssetPath);
+                TryEnsureControllerProgramAsset(outAbsPath, outAssetPath, className);
 
                 Debug.Log($"[VRPhoneUIAtlasBaker] Generated script: {outAssetPath}");
             }
@@ -1142,6 +1163,134 @@ namespace VRPhoneUI.Editor
             {
                 Debug.LogError($"[VRPhoneUIAtlasBaker] Script generation failed:\n{ex}");
             }
+        }
+
+        // -------------------- Controller self-heal (fresh VPM installs) --------------------
+
+        /// <summary>
+        /// When the generated VRPhoneController.cs is created for the first time (no .meta yet)
+        /// and the canonical script GUID is unclaimed in this project, pre-write the .meta with
+        /// the canonical GUID so the shipped prefab's proxy component reference resolves.
+        /// Must run after the .cs is written but BEFORE AssetDatabase.ImportAsset.
+        /// </summary>
+        private static void TryPinCanonicalControllerScriptGuid(string csAbsPath, string className)
+        {
+            if (!string.Equals(className, "VRPhoneController", StringComparison.Ordinal))
+                return;
+
+            var metaAbsPath = csAbsPath + ".meta";
+            if (File.Exists(metaAbsPath))
+                return; // existing file keeps its GUID (e.g. the package source project)
+
+            // GUIDToAssetPath can report stale entries for files deleted outside Unity —
+            // only treat the GUID as taken when the mapped file actually exists.
+            var owner = AssetDatabase.GUIDToAssetPath(CANONICAL_CONTROLLER_SCRIPT_GUID);
+            if (!string.IsNullOrEmpty(owner) && File.Exists(ToAbsolutePath(owner)))
+            {
+                Debug.LogWarning($"[VRPhoneUIAtlasBaker] Canonical controller script GUID is already used by '{owner}'; " +
+                                 "the generated script gets a fresh GUID and the shipped prefab will not auto-heal.");
+                return;
+            }
+
+            File.WriteAllText(metaAbsPath,
+                "fileFormatVersion: 2\n" +
+                $"guid: {CANONICAL_CONTROLLER_SCRIPT_GUID}\n" +
+                "MonoImporter:\n" +
+                "  externalObjects: {}\n" +
+                "  serializedVersion: 2\n" +
+                "  defaultReferences: []\n" +
+                "  executionOrder: 0\n" +
+                "  icon: {instanceID: 0}\n" +
+                "  userData: \n" +
+                "  assetBundleName: \n" +
+                "  assetBundleVariant: \n",
+                Encoding.UTF8);
+            Debug.Log("[VRPhoneUIAtlasBaker] Pinned canonical GUID for generated VRPhoneController.cs (prefab self-heal).");
+        }
+
+        /// <summary>
+        /// Ensures an UdonSharpProgramAsset exists next to the generated VRPhoneController.cs.
+        /// UdonSharp does not create program assets for scripts written via the filesystem, and
+        /// the release ZIP excludes the generated one, so first bake after a VPM install must
+        /// create it — with the canonical GUID, so the prefab's programSource reference resolves.
+        /// Must run AFTER the .cs has been imported (its GUID must be queryable).
+        /// </summary>
+        private static void TryEnsureControllerProgramAsset(string csAbsPath, string csAssetPath, string className)
+        {
+            if (!string.Equals(className, "VRPhoneController", StringComparison.Ordinal))
+                return;
+
+            var assetAbsPath = csAbsPath.Substring(0, csAbsPath.Length - 3) + ".asset";
+            if (File.Exists(assetAbsPath))
+                return; // program asset already exists (source project or repeated bake)
+
+            var csGuid = AssetDatabase.AssetPathToGUID(csAssetPath);
+            if (string.IsNullOrEmpty(csGuid))
+            {
+                Debug.LogWarning("[VRPhoneUIAtlasBaker] Could not resolve GUID of the generated script; skipping program asset creation.");
+                return;
+            }
+
+            File.WriteAllText(assetAbsPath,
+                "%YAML 1.1\n" +
+                "%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!114 &11400000\n" +
+                "MonoBehaviour:\n" +
+                "  m_ObjectHideFlags: 0\n" +
+                "  m_CorrespondingSourceObject: {fileID: 0}\n" +
+                "  m_PrefabInstance: {fileID: 0}\n" +
+                "  m_PrefabAsset: {fileID: 0}\n" +
+                "  m_GameObject: {fileID: 0}\n" +
+                "  m_Enabled: 1\n" +
+                "  m_EditorHideFlags: 0\n" +
+                $"  m_Script: {{fileID: 11500000, guid: {UDONSHARP_PROGRAM_ASSET_SCRIPT_GUID}, type: 3}}\n" +
+                $"  m_Name: {className}\n" +
+                "  m_EditorClassIdentifier:\n" +
+                "  serializedUdonProgramAsset: {fileID: 0}\n" +
+                "  udonAssembly:\n" +
+                "  assemblyError:\n" +
+                $"  sourceCsScript: {{fileID: 11500000, guid: {csGuid}, type: 3}}\n" +
+                "  scriptVersion: 2\n" +
+                "  compiledVersion: 2\n" +
+                "  behaviourSyncMode: 4\n" +
+                "  hasInteractEvent: 0\n" +
+                "  scriptID: 0\n" +
+                "  serializationData:\n" +
+                "    SerializedFormat: 2\n" +
+                "    SerializedBytes:\n" +
+                "    ReferencedUnityObjects: []\n" +
+                "    SerializedBytesString:\n" +
+                "    Prefab: {fileID: 0}\n" +
+                "    PrefabModificationsReferencedUnityObjects: []\n" +
+                "    PrefabModifications: []\n" +
+                "    SerializationNodes: []\n",
+                Encoding.UTF8);
+
+            var assetOwner = AssetDatabase.GUIDToAssetPath(CANONICAL_CONTROLLER_ASSET_GUID);
+            if (!string.IsNullOrEmpty(assetOwner) && !File.Exists(ToAbsolutePath(assetOwner)))
+                assetOwner = null; // stale mapping to a file deleted outside Unity
+            if (string.IsNullOrEmpty(assetOwner))
+            {
+                File.WriteAllText(assetAbsPath + ".meta",
+                    "fileFormatVersion: 2\n" +
+                    $"guid: {CANONICAL_CONTROLLER_ASSET_GUID}\n" +
+                    "NativeFormatImporter:\n" +
+                    "  externalObjects: {}\n" +
+                    "  mainObjectFileID: 11400000\n" +
+                    "  userData: \n" +
+                    "  assetBundleName: \n" +
+                    "  assetBundleVariant: \n",
+                    Encoding.UTF8);
+            }
+            else
+            {
+                Debug.LogWarning($"[VRPhoneUIAtlasBaker] Canonical controller program asset GUID is already used by '{assetOwner}'; " +
+                                 "the new program asset gets a fresh GUID and the shipped prefab will not auto-heal.");
+            }
+
+            var assetAssetPath = csAssetPath.Substring(0, csAssetPath.Length - 3) + ".asset";
+            AssetDatabase.ImportAsset(assetAssetPath);
+            Debug.Log($"[VRPhoneUIAtlasBaker] Created UdonSharp program asset: {assetAssetPath} (prefab self-heal).");
         }
 
         // -------------------- Helpers --------------------
