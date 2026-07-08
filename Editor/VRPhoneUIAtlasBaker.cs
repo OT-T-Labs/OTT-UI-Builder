@@ -477,17 +477,24 @@ namespace VRPhoneUI.Editor
             if (string.IsNullOrEmpty(absDestDir)) return null;
 
             absDestDir = absDestDir.Replace('\\', '/');
-            var projectRoot = Directory.GetParent(Application.dataPath)!.FullName.Replace('\\', '/');
+            var dataPath = Application.dataPath.Replace('\\', '/'); // <project>/Assets
 
-            if (!absDestDir.StartsWith(projectRoot, StringComparison.OrdinalIgnoreCase))
+            if (!absDestDir.Equals(dataPath, StringComparison.OrdinalIgnoreCase) &&
+                !absDestDir.StartsWith(dataPath + "/", StringComparison.OrdinalIgnoreCase))
             {
                 EditorUtility.DisplayDialog("Invalid Destination",
-                    "Choose a folder inside this Unity project.", "OK");
+                    "Choose a folder inside this project's Assets/ directory.", "OK");
                 return null;
             }
 
-            var destDir  = "Assets" + absDestDir.Substring(projectRoot.Length).Replace('\\', '/');
+            // Map the absolute pick onto an AssetDatabase path ("Assets" or "Assets/Sub/Dir").
+            // Mapping against the project root instead used to produce "Assets/Assets/..." for
+            // every picked folder, so the checkout always aborted with 'Invalid Destination'.
+            var destDir  = "Assets" + absDestDir.Substring(dataPath.Length);
             var destPath = CombineAssetPath(destDir, Path.GetFileName(srcPath));
+
+            if (!AssetDatabase.IsValidFolder(destDir))
+                AssetDatabase.Refresh(); // a folder created inside the OS picker is not imported yet
 
             if (!AssetDatabase.IsValidFolder(destDir))
             {
