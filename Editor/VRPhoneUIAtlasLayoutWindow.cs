@@ -631,9 +631,10 @@ namespace VRPhoneUI.Editor
 
         // Mini map (visual only; not baked)
         private bool showAtlasMiniMap = true;
-        private float atlasMiniMapWidth = 220f;
+        private float atlasMiniMapWidth = 300f;
         private bool atlasMiniMapShowLayers = true;
         private bool atlasMiniMapShowInteractables = true;
+        private bool atlasMiniMapShowBackground = true;
 
         private bool _templateValidationFoldout = false;
 
@@ -3223,13 +3224,14 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 {
                     GUILayout.Label("Atlas Mini Map", EditorStyles.miniBoldLabel);
                     GUILayout.FlexibleSpace();
+                    atlasMiniMapShowBackground = GUILayout.Toggle(atlasMiniMapShowBackground, new GUIContent("Atlas", "Show the baked atlas image as the background (falls back to a flat fill when nothing is baked yet)."), EditorStyles.miniButton, GUILayout.Width(50));
                     atlasMiniMapShowLayers = GUILayout.Toggle(atlasMiniMapShowLayers, "Layers", EditorStyles.miniButton, GUILayout.Width(60));
                     atlasMiniMapShowInteractables = GUILayout.Toggle(atlasMiniMapShowInteractables, "Interactables", EditorStyles.miniButton, GUILayout.Width(80));
                 }
 
                 // Reserve a fixed drawing area inside the panel
                 float w = Mathf.Max(120f, atlasMiniMapWidth - 16f);
-                var rect = GUILayoutUtility.GetRect(w, 140f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(false));
+                var rect = GUILayoutUtility.GetRect(w, 240f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(false));
 
                 if (layout == null)
                 {
@@ -3413,6 +3415,11 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 targetH
             );
 
+            // Baked atlas image as background. When toggled off, or nothing has been baked yet,
+            // this falls through to the panel's existing flat fill (unchanged look).
+            if (atlasMiniMapShowBackground && layout.existingAtlasPreview != null)
+                GUI.DrawTexture(atlasRect, layout.existingAtlasPreview, ScaleMode.StretchToFill, true);
+
             // Atlas border
             Handles.BeginGUI();
             Handles.color = EditorGUIUtility.isProSkin ? new Color(1f, 1f, 1f, 0.12f) : new Color(0f, 0f, 0f, 0.15f);
@@ -3457,8 +3464,10 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                             foreach (var l in f.layers.Where(x => x != null && x.enabled))
                             {
                                 Rect lr = LayerPxToMiniMap(fr, f.atlasRectPx.width, f.atlasRectPx.height, l.rectPx);
-                                Handles.color = isActive ? new Color(1f, 1f, 1f, 0.18f) : new Color(1f, 1f, 1f, 0.10f);
-                                Handles.DrawAAPolyLine(1f,
+                                // Outline only (no fill): layers stack/overlap, so per-layer fills would flood the frame and hide the atlas background.
+                                // Warm-orange reads clearly over the baked image and stays distinct from the green interactables.
+                                Handles.color = isActive ? new Color(1f, 0.75f, 0.25f, 0.95f) : new Color(1f, 0.75f, 0.25f, 0.7f);
+                                Handles.DrawAAPolyLine(isActive ? 2f : 1.5f,
                                     new Vector3(lr.xMin, lr.yMin),
                                     new Vector3(lr.xMax, lr.yMin),
                                     new Vector3(lr.xMax, lr.yMax),
@@ -3473,8 +3482,12 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                             foreach (var it in s.interactables.Where(x => x != null && x.enabled))
                             {
                                 Rect ir = LayerPxToMiniMap(fr, f.atlasRectPx.width, f.atlasRectPx.height, it.rectPx);
-                                Handles.color = isActive ? new Color(0.3f, 1f, 0.5f, 0.6f) : new Color(0.3f, 1f, 0.5f, 0.25f);
-                                Handles.DrawAAPolyLine(1f,
+                                // Interactables are the primary elements: bold green fill + outline so they pop over the atlas image.
+                                Color iFill = isActive ? new Color(0.3f, 1f, 0.55f, 0.32f) : new Color(0.3f, 1f, 0.55f, 0.18f);
+                                Color iLine = isActive ? new Color(0.25f, 1f, 0.5f, 1f) : new Color(0.3f, 1f, 0.55f, 0.85f);
+                                Handles.DrawSolidRectangleWithOutline(ir, iFill, new Color(0f, 0f, 0f, 0f));
+                                Handles.color = iLine;
+                                Handles.DrawAAPolyLine(isActive ? 2.5f : 2f,
                                     new Vector3(ir.xMin, ir.yMin),
                                     new Vector3(ir.xMax, ir.yMin),
                                     new Vector3(ir.xMax, ir.yMax),
