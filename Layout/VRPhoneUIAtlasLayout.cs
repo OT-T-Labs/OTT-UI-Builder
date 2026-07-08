@@ -69,6 +69,9 @@ namespace VRPhoneUI
             [Tooltip("Override the generated C# field name root (e.g. 'maintenanceMode' → maintenanceModeScreenIndex). Empty = derive from screen name.")]
             public string fieldName = "";
 
+            [Tooltip("When false this screen (frames, fields, interactables) is excluded from atlas/script baking and canvas builds.")]
+            public bool enabled = true;
+
             // --- Frames ---
             // Each Frame is a separate baked output with its own layers + atlas placement.
             public List<Frame> frames = new List<Frame>();
@@ -86,6 +89,9 @@ namespace VRPhoneUI
 
             [Tooltip("MQTT state value(s) that navigate to this frame (e.g. 'dialing' or 'idle,reset,conference'). Comma-separated. Empty = not MQTT-navigable.")]
             public string mqttState = "";
+
+            [Tooltip("When false this frame (layers, index field, MQTT navigation) is excluded from atlas/script baking and canvas builds.")]
+            public bool enabled = true;
 
             // Placement inside the atlas (pixel space, origin bottom-left)
             public RectInt atlasRectPx = new RectInt(0, 0, 512, 512);

@@ -318,22 +318,33 @@ internal static class VRPhoneUICanvasBuilder_Internal
         {
             if (s == null) continue;
 
-            // Use first frame's atlasRectPx as the screen pixel size (for interactable normalization).
-            int screenW = layout.atlasWidth;
-            int screenH = layout.atlasHeight;
-            if (s.frames != null && s.frames.Count > 0 && s.frames[0] != null)
+            // Disabled screens (or screens without enabled frames) take no slot in the internal
+            // Root, so _screenGroups/_screenFrameOffsets/_screenNames stay in lockstep with the
+            // index fields the generated script declares. Same predicate as the script baker.
+            if (!VRPhoneUI.Editor.VRPhoneUIAtlasBaker.IsScreenBakeable(s))
             {
-                screenW = Mathf.Max(1, s.frames[0].atlasRectPx.width);
-                screenH = Mathf.Max(1, s.frames[0].atlasRectPx.height);
+                if (s.enabled)
+                    Debug.LogWarning($"[VRPhoneUICanvasBuilder] Screen '{s.name}' has no enabled frames and is excluded from the canvas build.");
+                continue;
             }
 
-            // Build all frames with baked UV rects.
+            // Use the first enabled frame's atlasRectPx as the screen pixel size (for interactable normalization).
+            int screenW = layout.atlasWidth;
+            int screenH = layout.atlasHeight;
+            var refFrame = s.frames?.FirstOrDefault(f => f != null && f.enabled);
+            if (refFrame != null)
+            {
+                screenW = Mathf.Max(1, refFrame.atlasRectPx.width);
+                screenH = Mathf.Max(1, refFrame.atlasRectPx.height);
+            }
+
+            // Build all enabled frames with baked UV rects.
             var internalFrames = new List<Frame>();
             if (s.frames != null)
             {
                 foreach (var f in s.frames)
                 {
-                    if (f == null) continue;
+                    if (f == null || !f.enabled) continue;
                     float u  = layout.atlasWidth  > 0 ? f.atlasRectPx.x     / (float)layout.atlasWidth  : 0f;
                     float v  = layout.atlasHeight > 0 ? f.atlasRectPx.y     / (float)layout.atlasHeight : 0f;
                     float fw = layout.atlasWidth  > 0 ? f.atlasRectPx.width  / (float)layout.atlasWidth  : 1f;
@@ -839,22 +850,45 @@ internal static class VRPhoneUICanvasBuilder_Internal
     {
         if (layout?.screens == null) return;
 
+        // Indices are compacted over bakeable screens / enabled frames only, matching both the
+        // internal Root arrays (_screenGroups/_screenFrameOffsets/_allFrameUVRects) and the field
+        // declarations emitted by the script baker. Disabled entries take no slot. Excluded
+        // screens/frames get their (possibly still declared) index fields reset to -1 so a canvas
+        // rebuild alone -- before the script is re-baked -- leaves the generated script's
+        // SetActiveByIndex guard effective instead of indexing the shrunken arrays out of range.
         int screenIdx = 0;
         foreach (var screen in layout.screens)
         {
-            if (screen == null) { screenIdx++; continue; }
+            if (screen == null) continue;
 
             string screenFieldName = DeriveFieldName(screen.fieldName, screen.name) + "ScreenIndex";
+
+            if (!VRPhoneUI.Editor.VRPhoneUIAtlasBaker.IsScreenBakeable(screen))
+            {
+                TryBindControllerFieldInt(targetScreenController, screenFieldName, -1, logVerbose, context);
+                if (screen.frames != null)
+                    foreach (var frame in screen.frames)
+                        if (frame != null)
+                            TryBindControllerFieldInt(targetScreenController, DeriveFieldName(frame.fieldName, frame.name) + "FrameIndex", -1, logVerbose, context);
+                continue;
+            }
+
             TryBindControllerFieldInt(targetScreenController, screenFieldName, screenIdx, logVerbose, context);
 
             if (screen.frames != null)
             {
-                for (int j = 0; j < screen.frames.Count; j++)
+                int frameIdx = 0;
+                foreach (var frame in screen.frames)
                 {
-                    var frame = screen.frames[j];
                     if (frame == null) continue;
                     string frameFieldName = DeriveFieldName(frame.fieldName, frame.name) + "FrameIndex";
-                    TryBindControllerFieldInt(targetScreenController, frameFieldName, j, logVerbose, context);
+                    if (!frame.enabled)
+                    {
+                        TryBindControllerFieldInt(targetScreenController, frameFieldName, -1, logVerbose, context);
+                        continue;
+                    }
+                    TryBindControllerFieldInt(targetScreenController, frameFieldName, frameIdx, logVerbose, context);
+                    frameIdx++;
                 }
             }
 

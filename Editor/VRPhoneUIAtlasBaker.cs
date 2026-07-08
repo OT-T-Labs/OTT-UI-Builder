@@ -218,7 +218,7 @@ namespace VRPhoneUI.Editor
             // Ensure textures are readable (one texture per layer)
             foreach (var s in layout.screens)
             {
-                if (s == null) continue;
+                if (s == null || !s.enabled) continue;
 
                 foreach (var f in EnumerateFrames(s))
                 {
@@ -243,7 +243,7 @@ namespace VRPhoneUI.Editor
             // Compose atlas
             foreach (var s in layout.screens)
             {
-                if (s == null) continue;
+                if (s == null || !s.enabled) continue;
 
                 foreach (var f in EnumerateFrames(s))
                 {
@@ -1043,12 +1043,41 @@ namespace VRPhoneUI.Editor
                 // Tracks which singleton template paths have been seen -- errors if the same path appears twice.
                 var seenSingletonTemplatePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+                // Index field names the built-in templates reference through the 'api' context.
+                // Disabling a screen/frame that provides one of these leaves the generated script
+                // with dangling references -- warn loudly instead of failing with a compile error only.
+                var apiIndexFieldNames = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var kv in apiContext)
+                {
+                    if (kv.Key.StartsWith("idx_", StringComparison.Ordinal) && kv.Value is string apiField && !string.IsNullOrEmpty(apiField))
+                        apiIndexFieldNames.Add(apiField);
+                }
+
+                void WarnIfApiReferenced(string fieldName, string what)
+                {
+                    if (apiIndexFieldNames.Contains(fieldName))
+                        Debug.LogWarning($"[VRPhoneUIAtlasBaker] {what} provides the field '{fieldName}' which built-in templates reference; the generated script may not compile until it is re-enabled.");
+                }
+
                 if (layout.screens != null)
                 {
                     int screenIdx = 0;
                     foreach (var s in layout.screens)
                     {
-                        if (s == null) { screenIdx++; continue; }
+                        if (s == null) continue;
+
+                        if (!IsScreenBakeable(s))
+                        {
+                            // Excluded from the bake: no index fields, no interactable partials, no index slot.
+                            if (s.enabled)
+                                Debug.LogWarning($"[VRPhoneUIAtlasBaker] Screen '{s.name}' has no enabled frames and is excluded from the bake.");
+                            WarnIfApiReferenced(DeriveFieldName(s.fieldName, s.name) + "ScreenIndex", $"Excluded screen '{s.name}'");
+                            if (s.frames != null)
+                                foreach (var fr in s.frames)
+                                    if (fr != null)
+                                        WarnIfApiReferenced(DeriveFieldName(fr.fieldName, fr.name) + "FrameIndex", $"Frame '{fr.name}' on excluded screen '{s.name}'");
+                            continue;
+                        }
 
                         // Render per-screen template (per-screen override or layout-level fallback).
                         var screenTpl = ResolveScreenTemplate(layout, s);
@@ -1056,17 +1085,24 @@ namespace VRPhoneUI.Editor
                         {
                             var screenFieldName = DeriveFieldName(s.fieldName, s.name);
                             var framesMeta = new List<object>();
+                            int frameIdx = 0;
                             for (int j = 0; j < (s.frames?.Count ?? 0); j++)
                             {
                                 var frame = s.frames[j];
                                 if (frame == null) continue;
+                                if (!frame.enabled)
+                                {
+                                    WarnIfApiReferenced(DeriveFieldName(frame.fieldName, frame.name) + "FrameIndex", $"Disabled frame '{frame.name}' on screen '{s.name}'");
+                                    continue;
+                                }
                                 var frameSO = new ScriptObject();
                                 string frameFieldName = DeriveFieldName(frame.fieldName, frame.name);
                                 frameSO.SetValue("name",       frame.name ?? "",  true);
                                 frameSO.SetValue("field_name", frameFieldName,    true);
                                 frameSO.SetValue("fieldName",  frameFieldName,    true);
-                                frameSO.SetValue("index",      j,                 true);
+                                frameSO.SetValue("index",      frameIdx,          true);
                                 framesMeta.Add(frameSO);
+                                frameIdx++;
                             }
 
                             if (TryRenderTemplate(screenTpl, s, out var screenCode, out var screenErr, new Dictionary<string, object>
@@ -1194,11 +1230,11 @@ namespace VRPhoneUI.Editor
                     {
                         foreach (var s in layout.screens)
                         {
-                            if (s == null || s.frames == null) continue;
+                            if (!IsScreenBakeable(s) || s.frames == null) continue;
                             var screenFN = DeriveFieldName(s.fieldName, s.name);
                             foreach (var frame in s.frames)
                             {
-                                if (frame == null || string.IsNullOrWhiteSpace(frame.mqttState)) continue;
+                                if (frame == null || !frame.enabled || string.IsNullOrWhiteSpace(frame.mqttState)) continue;
                                 var frameFN = DeriveFieldName(frame.fieldName, frame.name);
                                 foreach (var rawState in frame.mqttState.Split(','))
                                 {
@@ -1420,6 +1456,23 @@ namespace VRPhoneUI.Editor
 
         // -------------------- Helpers --------------------
 
+        /// <summary>
+        /// True when a screen takes part in baking and canvas builds: enabled with at least one
+        /// enabled frame. A screen without enabled frames must not claim an index slot -- its empty
+        /// _screenFrameOffsets entry would alias the next screen's UV rects at runtime. The canvas
+        /// builder uses the same predicate so script indices and runtime arrays stay in lockstep.
+        /// </summary>
+        internal static bool IsScreenBakeable(VRPhoneUIAtlasLayout.Screen s)
+        {
+            if (s == null || !s.enabled) return false;
+            if (s.frames != null)
+            {
+                foreach (var f in s.frames)
+                    if (f != null && f.enabled) return true;
+            }
+            return false;
+        }
+
         private static IEnumerable<VRPhoneUIAtlasLayout.Frame> EnumerateFrames(VRPhoneUIAtlasLayout.Screen screen)
         {
             if (screen == null)
@@ -1428,7 +1481,10 @@ namespace VRPhoneUI.Editor
             if (screen.frames != null && screen.frames.Count > 0)
             {
                 foreach (var f in screen.frames)
+                {
+                    if (f != null && !f.enabled) continue; // disabled frames are excluded from baking
                     yield return f;
+                }
             }
         }
 

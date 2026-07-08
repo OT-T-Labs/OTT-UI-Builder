@@ -1374,7 +1374,7 @@ namespace VRPhoneUI.Editor
             }
 
             // Screen selection
-            var screenNames = layout.screens.Select(s => s?.name ?? "(null)").ToArray();
+            var screenNames = layout.screens.Select(s => s == null ? "(null)" : s.enabled ? s.name ?? "(null)" : (s.name ?? "(null)") + " (disabled)").ToArray();
             selectedScreenIndex = Mathf.Clamp(selectedScreenIndex, 0, layout.screens.Count - 1);
             selectedScreenIndex = EditorGUILayout.Popup("Active Screen", selectedScreenIndex, screenNames);
 
@@ -1386,6 +1386,9 @@ namespace VRPhoneUI.Editor
                 screen.interactables = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Interactable>();
 
             screen.name = EditorGUILayout.TextField("Name", screen.name);
+            screen.enabled = EditorGUILayout.Toggle(new GUIContent("Enabled", "Disabled screens are excluded from atlas/script baking and the canvas build."), screen.enabled);
+            if (!screen.enabled)
+                EditorGUILayout.HelpBox("This screen is disabled and will not be baked. Re-bake the script/atlas and rebuild the canvas after toggling.", MessageType.Warning);
 
             EditorGUILayout.Space(6);
             EditorGUILayout.LabelField("Frames", EditorStyles.boldLabel);
@@ -1396,9 +1399,12 @@ namespace VRPhoneUI.Editor
             {
                 EditorGUILayout.LabelField("Active Frame", GUILayout.Width(100));
                 GUILayout.FlexibleSpace();
-                var currentFrameName = (screen.frames.Count > 0 && selectedFrameIndex >= 0 && selectedFrameIndex < screen.frames.Count)
-                    ? (screen.frames[selectedFrameIndex]?.name ?? "(null)")
-                    : "(none)";
+                var currentFrame = (screen.frames.Count > 0 && selectedFrameIndex >= 0 && selectedFrameIndex < screen.frames.Count)
+                    ? screen.frames[selectedFrameIndex]
+                    : null;
+                var currentFrameName = currentFrame != null ? (currentFrame.name ?? "(null)") : "(none)";
+                if (currentFrame != null && !currentFrame.enabled)
+                    currentFrameName += " (disabled)";
                 EditorGUILayout.LabelField(currentFrameName, EditorStyles.miniBoldLabel);
             }
             // Frame selection (Prev / Next instead of dropdown)
@@ -1507,6 +1513,9 @@ namespace VRPhoneUI.Editor
             EditorGUILayout.LabelField("Frame Settings", EditorStyles.boldLabel);
 
             frame.name = EditorGUILayout.TextField("Frame Name", frame.name);
+            frame.enabled = EditorGUILayout.Toggle(new GUIContent("Enabled", "Disabled frames are excluded from baking and MQTT state navigation."), frame.enabled);
+            if (!frame.enabled)
+                EditorGUILayout.HelpBox("This frame is disabled and will not be baked. Re-bake the script/atlas and rebuild the canvas after toggling.", MessageType.Warning);
             frame.atlasRectPx = DrawRectInt("Atlas Rect (px)", frame.atlasRectPx);
 
             // ---------------- Layers ----------------
@@ -2400,9 +2409,10 @@ namespace VRPhoneUI.Editor
             AddTemplate(layout.scrollHorizontalScribanTemplate);
             foreach (var s in layout.screens)
             {
-                if (s?.interactables == null) continue;
+                // Match bake output: disabled screens/interactables contribute no templates.
+                if (s == null || !s.enabled || s.interactables == null) continue;
                 foreach (var it in s.interactables)
-                    if (it?.scribanTemplate != null) AddTemplate(it.scribanTemplate);
+                    if (it != null && it.enabled && it.scribanTemplate != null) AddTemplate(it.scribanTemplate);
             }
 
             if (templateTexts.Count == 0) return;
@@ -2580,6 +2590,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             var dst = new VRPhoneUIAtlasLayout.Screen
             {
                 name = src.name,
+                enabled = src.enabled,
                 frames = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Frame>(),
                 interactables = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Interactable>(),
             };
@@ -2646,6 +2657,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             var dst = new VRPhoneUIAtlasLayout.Frame
             {
                 name = src.name,
+                enabled = src.enabled,
                 atlasRectPx = src.atlasRectPx,
                 layers = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Layer>()
             };
@@ -3427,9 +3439,11 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         Rect fr = AtlasPxToMiniMap(atlasRect, aw, ah, f.atlasRectPx);
 
                         bool isActive = (s == activeScreen) && (f == activeFrame);
+                        bool isDisabled = !s.enabled || !f.enabled;
 
-                        // Frame outline
-                        Handles.color = isActive ? new Color(1f, 0.85f, 0.2f, 0.95f) : new Color(0.4f, 0.8f, 1f, 0.25f);
+                        // Frame outline (disabled frames stay visible — they still reserve atlas space — but dimmed gray)
+                        Handles.color = isDisabled ? new Color(0.6f, 0.6f, 0.6f, isActive ? 0.6f : 0.2f)
+                                      : isActive ? new Color(1f, 0.85f, 0.2f, 0.95f) : new Color(0.4f, 0.8f, 1f, 0.25f);
                         Handles.DrawAAPolyLine(isActive ? 2.5f : 1.5f,
                             new Vector3(fr.xMin, fr.yMin),
                             new Vector3(fr.xMax, fr.yMin),
@@ -3491,7 +3505,8 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         if (f == null) continue;
 
                         Rect fr = AtlasPxToMiniMap(atlasRect, aw, ah, f.atlasRectPx);
-                        string tip = $"{s.name}  /  {f.name}\n{f.atlasRectPx.width} x {f.atlasRectPx.height} px  @  ({f.atlasRectPx.x}, {f.atlasRectPx.y})";
+                        string disabledTag = !s.enabled ? "  (screen disabled)" : !f.enabled ? "  (disabled)" : "";
+                        string tip = $"{s.name}  /  {f.name}{disabledTag}\n{f.atlasRectPx.width} x {f.atlasRectPx.height} px  @  ({f.atlasRectPx.x}, {f.atlasRectPx.y})";
 
                         EditorGUIUtility.AddCursorRect(fr, MouseCursor.Link);
 
