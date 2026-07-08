@@ -30,6 +30,14 @@ namespace VRPhoneUI.Editor
         // UdonSharpProgramAsset script GUID (ships with the VRChat Worlds SDK).
         private const string UDONSHARP_PROGRAM_ASSET_SCRIPT_GUID = "c333ccfdd0cbdbc4ca30cef2dd6e6b9b";
 
+        /// <summary>
+        /// Canonical Assets/ folder for the generated controller script. Checkout and bake
+        /// default the script output here (mirroring the package's own Udon folder) so every
+        /// checkout reuses ONE controller location — scattering VRPhoneController copies across
+        /// checkout folders produces duplicate UdonSharp class names and fails compilation.
+        /// </summary>
+        public const string DefaultScriptOutputFolder = "Assets/OTT Labs/VR Phone World Edition/Udon";
+
         // -------------------- Scriban rendering --------------------
 
         private static bool TryRenderTemplateText(string templateText, object model, out string rendered, out string error, Dictionary<string, object> extra = null)
@@ -460,9 +468,10 @@ namespace VRPhoneUI.Editor
         public const string AutoCheckoutFolder = "Assets/VRPhone Generated";
 
         /// <summary>
-        /// Copies a layout asset from Packages/ into a user-chosen Assets/ folder,
-        /// rewires outputFolder and mainScriptOutputFolder to the same destination,
-        /// and returns the checked-out layout. Returns null if cancelled or on error.
+        /// Copies a layout asset from Packages/ into a user-chosen Assets/ folder, rewires
+        /// outputFolder to that destination and mainScriptOutputFolder to the canonical
+        /// <see cref="DefaultScriptOutputFolder"/>, and returns the checked-out layout.
+        /// Returns null if cancelled or on error.
         /// </summary>
         public static VRPhoneUIAtlasLayout CheckoutAtlas(VRPhoneUIAtlasLayout layout)
         {
@@ -556,11 +565,17 @@ namespace VRPhoneUI.Editor
             if (string.IsNullOrEmpty(outFolderPath) || IsPackagesPath(outFolderPath))
                 newLayout.outputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(destDir);
 
-            // Rewire mainScriptOutputFolder if it points into Packages/
+            // Script output defaults to the canonical Udon folder (NOT the checkout folder):
+            // repeated or relocated checkouts must keep baking the controller to one place,
+            // otherwise each location gets its own VRPhoneController -> duplicate U# class.
+            // An explicit Assets/ folder chosen by the user is left alone.
             var scriptFolderPath = newLayout.mainScriptOutputFolder != null
                 ? AssetDatabase.GetAssetPath(newLayout.mainScriptOutputFolder) : null;
-            if (!string.IsNullOrEmpty(scriptFolderPath) && IsPackagesPath(scriptFolderPath))
-                newLayout.mainScriptOutputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(destDir);
+            if (string.IsNullOrEmpty(scriptFolderPath) || IsPackagesPath(scriptFolderPath))
+            {
+                EnsureFolderExists(DefaultScriptOutputFolder);
+                newLayout.mainScriptOutputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(DefaultScriptOutputFolder);
+            }
 
             EditorUtility.SetDirty(newLayout);
             AssetDatabase.SaveAssets();
@@ -978,8 +993,10 @@ namespace VRPhoneUI.Editor
                     return;
                 }
 
-                // Script output folder from layout.mainScriptOutputFolder (DefaultAsset expected to be a folder).
-                string scriptFolderAssetPath = defaultOutputFolderAssetPath;
+                // Script output folder from layout.mainScriptOutputFolder (DefaultAsset expected
+                // to be a folder). Unset -> the canonical controller folder, not the atlas output
+                // folder, so checkouts in consumer projects all share one controller location.
+                string scriptFolderAssetPath = DefaultScriptOutputFolder;
 
                 if (layout.mainScriptOutputFolder != null)
                 {
@@ -1001,14 +1018,36 @@ namespace VRPhoneUI.Editor
                     }
                 }
 
-                EnsureFolderExists(scriptFolderAssetPath);
-
                 // Output filename + class name.
                 var fileName = string.IsNullOrWhiteSpace(layout.mainScriptFileName) ? (baseName + ".cs") : layout.mainScriptFileName.Trim();
                 if (!fileName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
                     fileName += ".cs";
 
                 var className = Path.GetFileNameWithoutExtension(fileName);
+
+                // Never produce a second VRPhoneController: if the canonical controller script
+                // already exists somewhere in this project, bake over that file regardless of
+                // the configured folder — two U# scripts with the same class name do not compile.
+                if (string.Equals(className, "VRPhoneController", StringComparison.Ordinal))
+                {
+                    var owner = AssetDatabase.GUIDToAssetPath(CANONICAL_CONTROLLER_SCRIPT_GUID);
+                    if (!string.IsNullOrEmpty(owner) && File.Exists(ToAbsolutePath(owner)))
+                    {
+                        var ownerDir = Path.GetDirectoryName(owner)?.Replace('\\', '/');
+                        if (IsPackagesPath(ownerDir))
+                        {
+                            Debug.LogError($"[VRPhoneUIAtlasBaker] A VRPhoneController already ships read-only at '{owner}'. Baking another copy into Assets/ would create a duplicate UdonSharp class; aborting script generation.");
+                            return;
+                        }
+                        if (!string.IsNullOrEmpty(ownerDir) && !string.Equals(ownerDir, scriptFolderAssetPath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            Debug.LogWarning($"[VRPhoneUIAtlasBaker] Generated controller already exists at '{owner}'; baking there instead of '{scriptFolderAssetPath}' so the project keeps a single VRPhoneController. Move or delete that file first if you want to relocate it.");
+                            scriptFolderAssetPath = ownerDir;
+                        }
+                    }
+                }
+
+                EnsureFolderExists(scriptFolderAssetPath);
 
                 // Build partials by interactable type, split into three sections per template:
                 //   Fields   -> [SerializeField] / [UdonSynced] declarations  -> partials.Fields.*
