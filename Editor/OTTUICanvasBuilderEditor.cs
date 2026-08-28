@@ -34,7 +34,7 @@ namespace OTTLabs.UIBuilder.Editor
 
             GUILayout.Space(10);
             EditorGUILayout.HelpBox(
-                "This component links a OTTUIAtlasLayout asset to its scene objects.\n" +
+                "This component links an " + nameof(OTTUIAtlasLayout) + " asset to its scene objects.\n" +
                 "One component per screen. Use the Canvas Builder window to build.",
                 MessageType.Info);
 

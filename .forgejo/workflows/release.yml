@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          apt-get install -y zip jq
+          curl -fsSL https://dl.min.io/client/mc/release/linux-amd64/mc -o /usr/local/bin/mc
+          chmod +x /usr/local/bin/mc
+
+      - name: Build ZIP
+        run: |
+          set -euo pipefail
+          PKG=$(jq -r .name package.json)
+          VERSION="${GITHUB_REF_NAME#v}"
+          MANIFEST_VERSION=$(jq -r .version package.json)
+          if [ "$MANIFEST_VERSION" != "$VERSION" ]; then
+            echo "package.json version $MANIFEST_VERSION does not match tag $VERSION (the listing sync would skip it)" >&2
+            exit 1
+          fi
+          ZIP="${PKG}-${VERSION}.zip"
+          S3_URL="${{ vars.S3_ENDPOINT }}/${{ vars.S3_BUCKET }}/${PKG}/${VERSION}/${ZIP}"
+          # Point the shipped package.json at its public S3 download URL
+          jq --arg url "$S3_URL" '.url = $url' package.json > package.json.tmp && mv package.json.tmp package.json
+          zip -r "$ZIP" . \
+            --exclude ".git/*" \
+            --exclude ".forgejo/*" \
+            --exclude ".gitignore"
+          {
+            echo "PKG=$PKG"
+            echo "VERSION=$VERSION"
+            echo "ZIP=$ZIP"
+            echo "S3_URL=$S3_URL"
+          } >> "$GITHUB_ENV"
+
+      - name: Create Forgejo release
+        run: |
+          RELEASE=$(curl -s "${{ github.server_url }}/api/v1/repos/${{ github.repository }}/releases/tags/${GITHUB_REF_NAME}" \
+            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" | jq 'select(.id != null)')
+          if [ -z "$RELEASE" ]; then
+            curl --fail-with-body -X POST \
+              "${{ github.server_url }}/api/v1/repos/${{ github.repository }}/releases" \
+              -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+              -H "Content-Type: application/json" \
+              -d "{\"tag_name\":\"${GITHUB_REF_NAME}\",\"name\":\"${GITHUB_REF_NAME}\",\"draft\":false,\"prerelease\":false}"
+          fi
+
+      - name: Upload package to S3
+        env:
+          S3_ENDPOINT:   ${{ vars.S3_ENDPOINT }}
+          S3_BUCKET:     ${{ vars.S3_BUCKET }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+        run: |
+          : "${S3_ENDPOINT:?S3_ENDPOINT var is not set on the Forgejo org}"
+          : "${S3_BUCKET:?S3_BUCKET var is not set on the Forgejo org}"
+          : "${S3_ACCESS_KEY:?S3_ACCESS_KEY secret is not set on the Forgejo org}"
+          : "${S3_SECRET_KEY:?S3_SECRET_KEY secret is not set on the Forgejo org}"
+          mc alias set ott "$S3_ENDPOINT" "$S3_ACCESS_KEY" "$S3_SECRET_KEY"
+          DEST="ott/${S3_BUCKET}/${PKG}/${VERSION}"
+          mc cp "$ZIP" "${DEST}/${ZIP}"
+          mc cp package.json "${DEST}/package.json"
+          echo "Uploaded ${ZIP} to ${S3_URL}"

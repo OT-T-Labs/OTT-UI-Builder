@@ -1,0 +1,17 @@
+{
+  "name": "de.ott-labs.ott-ui-builder",
+  "version": "1.0.0",
+  "displayName": "OTT UI Builder",
+  "description": "Atlas-based UI builder for VRChat worlds: layout ScriptableObject, atlas texture baker, Scriban (ScribanGen) UdonSharp script generation and world-space canvas builder. Editor-only; scene components are stripped at build time.",
+  "unity": "2022.3",
+  "license": "MIT",
+  "author": {
+    "name": "OT&T Labs",
+    "url": "https://ott-labs.de"
+  },
+  "vpmDependencies": {
+    "com.vrchat.worlds": ">=3.7.0",
+    "de.ott-labs.scriban-gen": ">=1.0.4"
+  },
+  "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.ott-ui-builder/1.0.0/de.ott-labs.ott-ui-builder-1.0.0.zip"
+}

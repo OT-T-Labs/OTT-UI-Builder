@@ -1,29 +1,42 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 using UnityEditor;
 using TMPro;
 
 using ScribanGen;
 namespace OTTLabs.UIBuilder
 {
-    [CreateAssetMenu(menuName = "OTT Labs/UdonMQTT/VR Phone UI/Atlas Layout", fileName = "OTTUIAtlasLayout")]
+    [CreateAssetMenu(menuName = CreateAssetMenuPath, fileName = "OTTUIAtlasLayout")]
     public class OTTUIAtlasLayout : ScriptableObject
     {
+        public const string CreateAssetMenuPath = "OTT Labs/UI Builder/Atlas Layout";
+
         [Tooltip("GUID of the packaged layout this asset was checked out from. Set automatically by Atlas Checkout; lets the tooling reuse an existing checkout instead of creating duplicates.")]
         [HideInInspector] public string sourceLayoutGuid = "";
 
         public int atlasWidth = 2048;
         public int atlasHeight = 2048;
+        [Tooltip("Base file name for the baked atlas texture (without extension). Empty = layout asset name.")]
+        public string atlasBaseName = "";
 
         public Texture2D existingAtlasPreview;
 
         [Tooltip("Filename for the generated .cs (extension optional). Class name will match the filename (without extension).")]
-        public string mainScriptFileName = "VRPhoneController.cs";
+        public string mainScriptFileName = "UIController.cs";
         [Tooltip("Output folder for baked atlas and UdonCode assets.")]
         public DefaultAsset outputFolder;
         [Tooltip("Output folder for the generated .cs file(s). This should typically be inside the Assets folder to be included in the project. If left empty, files will be generated next to the atlas asset.")]
         public DefaultAsset mainScriptOutputFolder;
+
+        [Header("Canonical Controller (optional)")]
+        [Tooltip("GUID (32 hex) to pin on the generated controller script's .meta on first bake, so a shipped prefab that references it heals itself. Empty = off.")]
+        public string canonicalScriptGuid = "";
+        [Tooltip("GUID to pin on the generated UdonSharpProgramAsset. Empty = off.")]
+        public string canonicalProgramAssetGuid = "";
+
+        [Header("Script Generation")]
         [Tooltip("If true, a script will be generated during bake. Requires at least the main template to be assigned.")]
         public bool generateScript = false;
         [Tooltip("Main template for script generation. This is required if generateScript is true.")]
@@ -36,10 +49,10 @@ namespace OTTLabs.UIBuilder
         public ScribanTemplate connectionScribanTemplate;
 
         [Tooltip("C# namespace for the generated script.")]
-        public string scriptNamespace = "VRPhoneUI";
+        public string scriptNamespace = "OTTUI";
         [Tooltip("UdonBehaviourSyncMode for the generated script (e.g. 'Manual', 'Continuous', 'None').")]
         public string syncMode = "Manual";
-        [Tooltip("DefaultExecutionOrder for the generated script. Higher values run later. Default 9999 ensures VRPhone runs after most other behaviours.")]
+        [Tooltip("DefaultExecutionOrder for the generated script. Higher values run later. Default 9999 ensures the generated controller runs after most other behaviours.")]
         public int executionOrder = 9999;
         [Tooltip("Default button template. This is required if generateScript is true and at least one interactable of type Button is present.")]
         public ScribanTemplate buttonScribanTemplate;
@@ -66,7 +79,7 @@ namespace OTTLabs.UIBuilder
             public string name = "Screen1";
             [Tooltip("Per-screen Scriban template override. Overrides the layout-level screenScribanTemplate for this screen only.")]
             public ScribanTemplate scribanTemplate;
-            [Tooltip("Override the generated C# field name root (e.g. 'maintenanceMode' → maintenanceModeScreenIndex). Empty = derive from screen name.")]
+            [Tooltip("Override the generated C# field name root (e.g. 'maintenanceMode' -> maintenanceModeScreenIndex). Empty = derive from screen name.")]
             public string fieldName = "";
 
             [Tooltip("When false this screen (frames, fields, interactables) is excluded from atlas/script baking and canvas builds.")]
@@ -84,7 +97,7 @@ namespace OTTLabs.UIBuilder
         public class Frame
         {
             public string name = "Frame1";
-            [Tooltip("Override the generated C# field name root (e.g. 'dialing' → dialingFrameIndex). Empty = derive from frame name.")]
+            [Tooltip("Override the generated C# field name root (e.g. 'dialing' -> dialingFrameIndex). Empty = derive from frame name.")]
             public string fieldName = "";
 
             [Tooltip("MQTT state value(s) that navigate to this frame (e.g. 'dialing' or 'idle,reset,conference'). Comma-separated. Empty = not MQTT-navigable.")]
@@ -224,6 +237,7 @@ namespace OTTLabs.UIBuilder
         }
     }
     [Serializable]
+    [MovedFrom(false, "VRPhoneUI", "VRPhoneUI.Runtime", "VRPhoneUIAtlasLayout/InteractableOptions")]
     public abstract class InteractableOptions
     {
         public abstract bool IsCompatible(Interactable.InteractableType t);
@@ -243,6 +257,7 @@ namespace OTTLabs.UIBuilder
     }
 
     [Serializable]
+    [MovedFrom(false, "VRPhoneUI", "VRPhoneUI.Runtime", "VRPhoneUIAtlasLayout/ButtonOptions")]
     public class ButtonOptions : InteractableOptions
     {
         // Placeholder for future (e.g. long-press, sound id, etc.)
@@ -305,6 +320,7 @@ namespace OTTLabs.UIBuilder
     }
 
     [Serializable]
+    [MovedFrom(false, "VRPhoneUI", "VRPhoneUI.Runtime", "VRPhoneUIAtlasLayout/TMPInputFieldOptions")]
     public class TMPInputFieldOptions : InteractableOptions
     {
         public override bool IsCompatible(Interactable.InteractableType t) => t == Interactable.InteractableType.InputField;
@@ -336,6 +352,7 @@ namespace OTTLabs.UIBuilder
     }
 
     [Serializable]
+    [MovedFrom(false, "VRPhoneUI", "VRPhoneUI.Runtime", "VRPhoneUIAtlasLayout/TMPOutputFieldOptions")]
     public class TMPOutputFieldOptions : InteractableOptions
     {
         public override bool IsCompatible(Interactable.InteractableType t) => t == Interactable.InteractableType.OutputField;
@@ -361,6 +378,7 @@ namespace OTTLabs.UIBuilder
     }
 
     [Serializable]
+    [MovedFrom(false, "VRPhoneUI", "VRPhoneUI.Runtime", "VRPhoneUIAtlasLayout/ScrollOptions")]
     public class ScrollOptions : InteractableOptions
     {
         public bool vertical = true;

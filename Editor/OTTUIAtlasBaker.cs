@@ -17,26 +17,44 @@ namespace OTTLabs.UIBuilder.Editor
 {
     public static class OTTUIAtlasBaker
     {
+        private const string LogTag = "[OTTUIAtlasBaker]";
+
         // -------------------- Canonical controller GUIDs --------------------
-        // The shipped phone prefab references the GENERATED controller by GUID:
-        //   - UdonSharp proxy component   -> VRPhoneController.cs    (CANONICAL_CONTROLLER_SCRIPT_GUID)
-        //   - UdonBehaviour programSource -> VRPhoneController.asset (CANONICAL_CONTROLLER_ASSET_GUID)
-        // The release ZIP excludes both generated files, so on a fresh VPM install those
-        // references are missing until the first bake. Emitting the same GUIDs on first
-        // bake lets the prefab heal itself with no manual rewiring. These constants MUST
-        // match the references serialized in 'Prefabs/video-phone-public low poly.prefab'.
-        private const string CANONICAL_CONTROLLER_SCRIPT_GUID = "3854af991b5a3094ebb17be4150712f0";
-        private const string CANONICAL_CONTROLLER_ASSET_GUID  = "b708dee253e59494ab82bcf4e2beca3e";
+        // A shipping prefab references the GENERATED controller by GUID (UdonSharp proxy
+        // component -> the .cs, UdonBehaviour programSource -> the .asset), but a release ZIP
+        // excludes both generated files. A layout can pin the GUIDs its prefab references
+        // (canonicalScriptGuid / canonicalProgramAssetGuid); emitting them on the first bake
+        // lets the prefab heal itself on a fresh install with no manual rewiring.
         // UdonSharpProgramAsset script GUID (ships with the VRChat Worlds SDK).
         private const string UDONSHARP_PROGRAM_ASSET_SCRIPT_GUID = "c333ccfdd0cbdbc4ca30cef2dd6e6b9b";
 
-        /// <summary>
-        /// Canonical Assets/ folder for the generated controller script. Checkout and bake
-        /// default the script output here (mirroring the package's own Udon folder) so every
-        /// checkout reuses ONE controller location — scattering VRPhoneController copies across
-        /// checkout folders produces duplicate UdonSharp class names and fails compilation.
-        /// </summary>
-        public const string DefaultScriptOutputFolder = "Assets/OTT Labs/VR Phone World Edition/Udon";
+        private const string DefaultScriptNamespace = "OTTUI";
+
+        /// <summary>Trimmed lower-case GUID when the value is 32 hex chars, else null (feature off).</summary>
+        private static string NormalizeGuid(string guid)
+        {
+            if (string.IsNullOrWhiteSpace(guid)) return null;
+            guid = guid.Trim();
+            if (guid.Length != 32) return null;
+            foreach (var c in guid)
+            {
+                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+                if (!hex) return null;
+            }
+            return guid.ToLowerInvariant();
+        }
+
+        private static string ResolveScriptNamespace(OTTUIAtlasLayout layout) =>
+            layout != null && !string.IsNullOrWhiteSpace(layout.scriptNamespace)
+                ? layout.scriptNamespace.Trim()
+                : DefaultScriptNamespace;
+
+        private static string ResolveBaseName(OTTUIAtlasLayout layout, string baseName)
+        {
+            if (!string.IsNullOrWhiteSpace(baseName)) return baseName.Trim();
+            if (layout != null && !string.IsNullOrWhiteSpace(layout.atlasBaseName)) return layout.atlasBaseName.Trim();
+            return layout != null && !string.IsNullOrWhiteSpace(layout.name) ? layout.name : DefaultScriptNamespace;
+        }
 
         // -------------------- Scriban rendering --------------------
 
@@ -159,13 +177,13 @@ namespace OTTLabs.UIBuilder.Editor
                 { "baseName", baseName },
                 { "class_name", className },
                 { "className", className },
-                { "namespace", "VRPhoneUI" }
+                { "namespace", ResolveScriptNamespace(layout) }
             };
 
             if (TryRenderTemplate(tpl, BuildInteractableTemplateModel(it, screenName, baseName, className, layout), out var rendered, out var err, extra))
                 return rendered ?? string.Empty;
 
-            Debug.LogError($"[OTTUIAtlasBaker] Failed to render interactable template '{tpl.name}' for '{it.name}':\n{err}");
+            Debug.LogError($"{LogTag} Failed to render interactable template '{tpl.name}' for '{it.name}':\n{err}");
             return string.Empty;
         }
 
@@ -181,13 +199,13 @@ namespace OTTLabs.UIBuilder.Editor
 
             if (layout == null)
             {
-                Debug.LogError("Layout is null.");
+                Debug.LogError($"{LogTag} Layout is null.");
                 return;
             }
 
             if (layout.screens == null || layout.screens.Count == 0)
             {
-                Debug.LogError("Layout has no screens.");
+                Debug.LogError($"{LogTag} Layout has no screens.");
                 return;
             }
 
@@ -196,18 +214,17 @@ namespace OTTLabs.UIBuilder.Editor
 
             if (string.IsNullOrWhiteSpace(outputFolderAssetPath) || !outputFolderAssetPath.StartsWith("Assets", StringComparison.OrdinalIgnoreCase))
             {
-                Debug.LogError($"[OTTUIAtlasBaker] Output folder must be inside the project (Assets/...). Got: '{outputFolderAssetPath}'");
+                Debug.LogError($"{LogTag} Output folder must be inside the project (Assets/...). Got: '{outputFolderAssetPath}'");
                 return;
             }
 
             if (!AssetDatabase.IsValidFolder(outputFolderAssetPath))
             {
-                Debug.LogError($"[OTTUIAtlasBaker] Output folder does not exist: '{outputFolderAssetPath}'");
+                Debug.LogError($"{LogTag} Output folder does not exist: '{outputFolderAssetPath}'");
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(baseName))
-                baseName = "VRPhoneUI";
+            baseName = ResolveBaseName(layout, baseName);
 
             int aw = layout.atlasWidth;
             int ah = layout.atlasHeight;
@@ -261,7 +278,7 @@ namespace OTTLabs.UIBuilder.Editor
                     if (sr.width <= 0 || sr.height <= 0) continue;
 
                     if (sr.x < 0 || sr.y < 0 || sr.x + sr.width > aw || sr.y + sr.height > ah)
-                        Debug.LogWarning($"[OTTUIAtlasBaker] Frame '{f.name}' rect {sr} extends outside the atlas ({aw}x{ah}). Pixels will be clipped.");
+                        Debug.LogWarning($"{LogTag} Frame '{f.name}' rect {sr} extends outside the atlas ({aw}x{ah}). Pixels will be clipped.");
 
                     var screenTex = new Texture2D(sr.width, sr.height, TextureFormat.RGBA32, false, false);
 
@@ -385,7 +402,7 @@ namespace OTTLabs.UIBuilder.Editor
         {
             if (layout == null)
             {
-                Debug.LogError("Layout is null.");
+                Debug.LogError($"{LogTag} Layout is null.");
                 return;
             }
 
@@ -407,30 +424,29 @@ namespace OTTLabs.UIBuilder.Editor
             {
                 if (IsPackagesPath(outputFolderAssetPath))
                 {
-                    outputFolderAssetPath = "Assets/VRPhone Generated";
-                    Debug.LogWarning($"[OTTUIAtlasBaker] Output folder is in read-only Packages/; redirecting output to '{outputFolderAssetPath}'. Use 'Checkout Atlas to Assets/' in the Settings tab to make this permanent.");
+                    outputFolderAssetPath = GetAutoCheckoutFolder(layout);
+                    Debug.LogWarning($"{LogTag} Output folder is in read-only Packages/; redirecting output to '{outputFolderAssetPath}'. Use 'Checkout Atlas to Assets/' in the Settings tab to make this permanent.");
                 }
                 else
                 {
-                    Debug.LogError($"[OTTUIAtlasBaker] Output folder must be inside the project (Assets/...). Got: '{outputFolderAssetPath}'");
+                    Debug.LogError($"{LogTag} Output folder must be inside the project (Assets/...). Got: '{outputFolderAssetPath}'");
                     return;
                 }
             }
 
             if (!AssetDatabase.IsValidFolder(outputFolderAssetPath))
             {
-                // The Packages/ redirect target (or a configured folder) may not exist yet —
-                // first bake after a fresh VPM install. Create it instead of failing.
+                // The Packages/ redirect target (or a configured folder) may not exist yet
+                // (first bake after a fresh install). Create it instead of failing.
                 EnsureFolderExists(outputFolderAssetPath);
                 if (!AssetDatabase.IsValidFolder(outputFolderAssetPath))
                 {
-                    Debug.LogError($"[OTTUIAtlasBaker] Output folder does not exist and could not be created: '{outputFolderAssetPath}'");
+                    Debug.LogError($"{LogTag} Output folder does not exist and could not be created: '{outputFolderAssetPath}'");
                     return;
                 }
             }
 
-            if (string.IsNullOrWhiteSpace(baseName))
-                baseName = "VRPhoneUI";
+            baseName = ResolveBaseName(layout, baseName);
 
             TryGenerateInteractablesScript(layout, outputFolderAssetPath, baseName);
         }
@@ -463,15 +479,21 @@ namespace OTTLabs.UIBuilder.Editor
             !string.IsNullOrEmpty(assetPath) &&
             assetPath.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Default destination for non-interactive (automatic) checkouts. Matches the
-        /// legacy bake output redirect so projects that already baked keep a single output folder.</summary>
-        public const string AutoCheckoutFolder = "Assets/VRPhone Generated";
+        /// <summary>Root folder for non-interactive (automatic) checkouts. Each layout is checked
+        /// out to its own subfolder named after the layout asset.</summary>
+        public const string AutoCheckoutFolder = "Assets/OTT UI Generated";
+
+        /// <summary>Automatic checkout destination for a layout: AutoCheckoutFolder/[layout name].</summary>
+        private static string GetAutoCheckoutFolder(OTTUIAtlasLayout layout)
+        {
+            var name = layout != null ? layout.name : null;
+            return string.IsNullOrWhiteSpace(name) ? AutoCheckoutFolder : AutoCheckoutFolder + "/" + name.Trim();
+        }
 
         /// <summary>
         /// Copies a layout asset from Packages/ into a user-chosen Assets/ folder, rewires
-        /// outputFolder to that destination and mainScriptOutputFolder to the canonical
-        /// <see cref="DefaultScriptOutputFolder"/>, and returns the checked-out layout.
-        /// Returns null if cancelled or on error.
+        /// outputFolder and mainScriptOutputFolder to that destination, and returns the
+        /// checked-out layout. Returns null if cancelled or on error.
         /// </summary>
         public static OTTUIAtlasLayout CheckoutAtlas(OTTUIAtlasLayout layout)
         {
@@ -482,7 +504,7 @@ namespace OTTLabs.UIBuilder.Editor
                 return layout;
 
             var absDestDir = EditorUtility.OpenFolderPanel(
-                "Checkout Atlas — Choose Destination in Assets/", "Assets", "");
+                "Checkout Atlas - Choose Destination in Assets/", "Assets", "");
             if (string.IsNullOrEmpty(absDestDir)) return null;
 
             absDestDir = absDestDir.Replace('\\', '/');
@@ -497,8 +519,6 @@ namespace OTTLabs.UIBuilder.Editor
             }
 
             // Map the absolute pick onto an AssetDatabase path ("Assets" or "Assets/Sub/Dir").
-            // Mapping against the project root instead used to produce "Assets/Assets/..." for
-            // every picked folder, so the checkout always aborted with 'Invalid Destination'.
             var destDir  = "Assets" + absDestDir.Substring(dataPath.Length);
             var destPath = CombineAssetPath(destDir, Path.GetFileName(srcPath));
 
@@ -536,7 +556,7 @@ namespace OTTLabs.UIBuilder.Editor
             EnsureFolderExists(destDir);
             if (!AssetDatabase.IsValidFolder(destDir))
             {
-                Debug.LogError($"[OTTUIAtlasBaker] Checkout failed: destination folder could not be created: '{destDir}'");
+                Debug.LogError($"{LogTag} Checkout failed: destination folder could not be created: '{destDir}'");
                 return null;
             }
 
@@ -544,7 +564,7 @@ namespace OTTLabs.UIBuilder.Editor
 
             if (!AssetDatabase.CopyAsset(srcPath, destPath))
             {
-                Debug.LogError($"[OTTUIAtlasBaker] Checkout failed: could not copy {srcPath} → {destPath}");
+                Debug.LogError($"{LogTag} Checkout failed: could not copy {srcPath} -> {destPath}");
                 return null;
             }
 
@@ -552,7 +572,7 @@ namespace OTTLabs.UIBuilder.Editor
             var newLayout = AssetDatabase.LoadAssetAtPath<OTTUIAtlasLayout>(destPath);
             if (newLayout == null)
             {
-                Debug.LogError("[OTTUIAtlasBaker] Checkout failed: could not load the copied atlas.");
+                Debug.LogError($"{LogTag} Checkout failed: could not load the copied atlas.");
                 return null;
             }
 
@@ -565,24 +585,20 @@ namespace OTTLabs.UIBuilder.Editor
             if (string.IsNullOrEmpty(outFolderPath) || IsPackagesPath(outFolderPath))
                 newLayout.outputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(destDir);
 
-            // Script output defaults to the canonical Udon folder (NOT the checkout folder):
-            // repeated or relocated checkouts must keep baking the controller to one place,
-            // otherwise each location gets its own VRPhoneController -> duplicate U# class.
-            // An explicit Assets/ folder chosen by the user is left alone.
+            // Script output follows the checkout; an explicit Assets/ folder chosen by the user
+            // is left alone. The bake's class-name guard keeps one generated controller per
+            // project even when several checkouts exist.
             var scriptFolderPath = newLayout.mainScriptOutputFolder != null
                 ? AssetDatabase.GetAssetPath(newLayout.mainScriptOutputFolder) : null;
             if (string.IsNullOrEmpty(scriptFolderPath) || IsPackagesPath(scriptFolderPath))
-            {
-                EnsureFolderExists(DefaultScriptOutputFolder);
-                newLayout.mainScriptOutputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(DefaultScriptOutputFolder);
-            }
+                newLayout.mainScriptOutputFolder = AssetDatabase.LoadAssetAtPath<DefaultAsset>(destDir);
 
             EditorUtility.SetDirty(newLayout);
             AssetDatabase.SaveAssets();
 
             RewireSceneBuilders(layout, newLayout);
 
-            Debug.Log($"[OTTUIAtlasBaker] Checked out atlas to {destPath}");
+            Debug.Log($"{LogTag} Checked out atlas to {destPath}");
             return newLayout;
         }
 
@@ -598,7 +614,7 @@ namespace OTTLabs.UIBuilder.Editor
                     Undo.RecordObject(builder, "Rewire Atlas Layout to Checkout");
                     builder.atlasLayout = to;
                     EditorUtility.SetDirty(builder);
-                    Debug.Log($"[OTTUIAtlasBaker] Rewired '{builder.name}' canvas builder to the checked-out atlas.", builder);
+                    Debug.Log($"{LogTag} Rewired '{builder.name}' canvas builder to the checked-out atlas.", builder);
                 }
             }
         }
@@ -611,7 +627,7 @@ namespace OTTLabs.UIBuilder.Editor
             var srcGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(packagedLayout));
             if (string.IsNullOrEmpty(srcGuid)) return null;
 
-            foreach (var guid in AssetDatabase.FindAssets("t:OTTUIAtlasLayout"))
+            foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(OTTUIAtlasLayout)))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 if (IsPackagesPath(path)) continue;
@@ -625,7 +641,8 @@ namespace OTTLabs.UIBuilder.Editor
         /// <summary>
         /// Returns an editable (Assets/) layout for the given one. Layouts already in Assets/ are
         /// returned as-is. For packaged layouts this reuses an existing checkout (via
-        /// sourceLayoutGuid) or performs an automatic checkout to <see cref="AutoCheckoutFolder"/>.
+        /// sourceLayoutGuid) or performs an automatic checkout to a subfolder of
+        /// <see cref="AutoCheckoutFolder"/> named after the layout.
         /// Returns the original layout if checkout fails. Also callable via reflection from the
         /// OTT Labs MCP handlers, which guard their layout mutations with it.
         /// </summary>
@@ -640,19 +657,19 @@ namespace OTTLabs.UIBuilder.Editor
             var existing = FindExistingCheckout(layout);
             if (existing != null)
             {
-                Debug.Log($"[OTTUIAtlasBaker] Using existing checkout '{AssetDatabase.GetAssetPath(existing)}' for packaged layout '{path}'.");
+                Debug.Log($"{LogTag} Using existing checkout '{AssetDatabase.GetAssetPath(existing)}' for packaged layout '{path}'.");
                 RewireSceneBuilders(layout, existing);
                 return existing;
             }
 
-            var checkedOut = CheckoutAtlas(layout, AutoCheckoutFolder);
+            var checkedOut = CheckoutAtlas(layout, GetAutoCheckoutFolder(layout));
             if (checkedOut == null)
             {
-                Debug.LogWarning($"[OTTUIAtlasBaker] Auto-checkout of '{path}' failed; continuing with the packaged (read-only) layout.");
+                Debug.LogWarning($"{LogTag} Auto-checkout of '{path}' failed; continuing with the packaged (read-only) layout.");
                 return layout;
             }
 
-            Debug.Log($"[OTTUIAtlasBaker] Auto-checked-out packaged layout '{path}' to '{AssetDatabase.GetAssetPath(checkedOut)}'.");
+            Debug.Log($"{LogTag} Auto-checked-out packaged layout '{path}' to '{AssetDatabase.GetAssetPath(checkedOut)}'.");
             return checkedOut;
         }
 
@@ -854,7 +871,7 @@ namespace OTTLabs.UIBuilder.Editor
         private const string SectionSingleton = "//[SINGLETON]";
 
         // Splits rendered template output on //[KEY] markers.
-        // Returns a dict keyed by section name (FIELDS, DISPATCH, METHODS, UPDATE, IMPORTS, …).
+        // Returns a dict keyed by section name (FIELDS, DISPATCH, METHODS, UPDATE, IMPORTS, ...).
         // Any //[KEY] marker is recognised, making the section system open-ended.
         // Templates with no markers have their entire content placed under "METHODS" (backwards-compat).
         private static Dictionary<string, string> SplitSections(string rendered)
@@ -989,14 +1006,13 @@ namespace OTTLabs.UIBuilder.Editor
 
                 if (layout.mainScribanTemplate == null)
                 {
-                    Debug.LogWarning("[OTTUIAtlasBaker] generateScript is enabled but mainScribanTemplate is not assigned.");
+                    Debug.LogWarning($"{LogTag} generateScript is enabled but mainScribanTemplate is not assigned.");
                     return;
                 }
 
                 // Script output folder from layout.mainScriptOutputFolder (DefaultAsset expected
-                // to be a folder). Unset -> the canonical controller folder, not the atlas output
-                // folder, so checkouts in consumer projects all share one controller location.
-                string scriptFolderAssetPath = DefaultScriptOutputFolder;
+                // to be a folder). Unset -> the atlas output folder.
+                string scriptFolderAssetPath = defaultOutputFolderAssetPath;
 
                 if (layout.mainScriptOutputFolder != null)
                 {
@@ -1013,7 +1029,7 @@ namespace OTTLabs.UIBuilder.Editor
                         scriptFolderAssetPath = defaultOutputFolderAssetPath; // already redirected by caller
                     else
                     {
-                        Debug.LogError($"[OTTUIAtlasBaker] Script output folder must be inside the project (Assets/...). Got: '{scriptFolderAssetPath}'");
+                        Debug.LogError($"{LogTag} Script output folder must be inside the project (Assets/...). Got: '{scriptFolderAssetPath}'");
                         return;
                     }
                 }
@@ -1024,26 +1040,24 @@ namespace OTTLabs.UIBuilder.Editor
                     fileName += ".cs";
 
                 var className = Path.GetFileNameWithoutExtension(fileName);
+                var scriptNs  = ResolveScriptNamespace(layout);
 
-                // Never produce a second VRPhoneController: if the canonical controller script
-                // already exists somewhere in this project, bake over that file regardless of
-                // the configured folder — two U# scripts with the same class name do not compile.
-                if (string.Equals(className, "VRPhoneController", StringComparison.Ordinal))
+                // Never produce a second generated controller: if a script with this class name
+                // already exists in the project, bake over that file regardless of the configured
+                // folder. Two UdonSharp scripts with the same class name do not compile.
+                var owner = FindExistingScriptPath(className, scriptNs);
+                if (!string.IsNullOrEmpty(owner))
                 {
-                    var owner = AssetDatabase.GUIDToAssetPath(CANONICAL_CONTROLLER_SCRIPT_GUID);
-                    if (!string.IsNullOrEmpty(owner) && File.Exists(ToAbsolutePath(owner)))
+                    if (IsPackagesPath(owner))
                     {
-                        var ownerDir = Path.GetDirectoryName(owner)?.Replace('\\', '/');
-                        if (IsPackagesPath(ownerDir))
-                        {
-                            Debug.LogError($"[OTTUIAtlasBaker] A VRPhoneController already ships read-only at '{owner}'. Baking another copy into Assets/ would create a duplicate UdonSharp class; aborting script generation.");
-                            return;
-                        }
-                        if (!string.IsNullOrEmpty(ownerDir) && !string.Equals(ownerDir, scriptFolderAssetPath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            Debug.LogWarning($"[OTTUIAtlasBaker] Generated controller already exists at '{owner}'; baking there instead of '{scriptFolderAssetPath}' so the project keeps a single VRPhoneController. Move or delete that file first if you want to relocate it.");
-                            scriptFolderAssetPath = ownerDir;
-                        }
+                        Debug.LogError($"{LogTag} A script named '{className}.cs' already ships read-only at '{owner}'. Baking another copy into Assets/ would create a duplicate UdonSharp class; aborting script generation.");
+                        return;
+                    }
+                    var ownerDir = Path.GetDirectoryName(owner)?.Replace('\\', '/');
+                    if (!string.IsNullOrEmpty(ownerDir) && !string.Equals(ownerDir, scriptFolderAssetPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Debug.LogWarning($"{LogTag} Generated controller already exists at '{owner}'; baking there instead of '{scriptFolderAssetPath}' so the project keeps a single '{className}' class. Move or delete that file first if you want to relocate it.");
+                        scriptFolderAssetPath = ownerDir;
                     }
                 }
 
@@ -1102,7 +1116,7 @@ namespace OTTLabs.UIBuilder.Editor
                 void WarnIfApiReferenced(string fieldName, string what)
                 {
                     if (apiIndexFieldNames.Contains(fieldName))
-                        Debug.LogWarning($"[OTTUIAtlasBaker] {what} provides the field '{fieldName}' which built-in templates reference; the generated script may not compile until it is re-enabled.");
+                        Debug.LogWarning($"{LogTag} {what} provides the field '{fieldName}' which built-in templates reference; the generated script may not compile until it is re-enabled.");
                 }
 
                 if (layout.screens != null)
@@ -1116,7 +1130,7 @@ namespace OTTLabs.UIBuilder.Editor
                         {
                             // Excluded from the bake: no index fields, no interactable partials, no index slot.
                             if (s.enabled)
-                                Debug.LogWarning($"[OTTUIAtlasBaker] Screen '{s.name}' has no enabled frames and is excluded from the bake.");
+                                Debug.LogWarning($"{LogTag} Screen '{s.name}' has no enabled frames and is excluded from the bake.");
                             WarnIfApiReferenced(DeriveFieldName(s.fieldName, s.name) + "ScreenIndex", $"Excluded screen '{s.name}'");
                             if (s.frames != null)
                                 foreach (var fr in s.frames)
@@ -1158,7 +1172,7 @@ namespace OTTLabs.UIBuilder.Editor
                                 { "baseName",          baseName         },
                                 { "class_name",        className        },
                                 { "className",         className        },
-                                { "namespace",         "VRPhoneUI"      },
+                                { "namespace",         scriptNs         },
                                 { "screen_index",      screenIdx        },
                                 { "screenIndex",       screenIdx        },
                                 { "screen_field_name", screenFieldName  },
@@ -1171,7 +1185,7 @@ namespace OTTLabs.UIBuilder.Editor
                             }
                             else
                             {
-                                Debug.LogError($"[OTTUIAtlasBaker] Failed to render screen template '{screenTpl.name}' for screen '{s.name}':\n{screenErr}");
+                                Debug.LogError($"{LogTag} Failed to render screen template '{screenTpl.name}' for screen '{s.name}':\n{screenErr}");
                             }
                         }
 
@@ -1190,7 +1204,7 @@ namespace OTTLabs.UIBuilder.Editor
                                 var tplPath = AssetDatabase.GetAssetPath(tpl);
                                 if (!seenSingletonTemplatePaths.Add(tplPath))
                                 {
-                                    Debug.LogError($"[OTTUIAtlasBaker] Singleton template '{tpl.name}' is used by more than one interactable (duplicate: '{it.name}'). Only one interactable per canvas may use a singleton template. Skipping '{it.name}'.");
+                                    Debug.LogError($"{LogTag} Singleton template '{tpl.name}' is used by more than one interactable (duplicate: '{it.name}'). Only one interactable per canvas may use a singleton template. Skipping '{it.name}'.");
                                     continue;
                                 }
                             }
@@ -1204,7 +1218,7 @@ namespace OTTLabs.UIBuilder.Editor
                                 { "baseName", baseName },
                                 { "class_name", className },
                                 { "className", className },
-                                { "namespace", "VRPhoneUI" },
+                                { "namespace", scriptNs },
                                 { "api", apiContext }
                             };
 
@@ -1216,7 +1230,7 @@ namespace OTTLabs.UIBuilder.Editor
 
                             if (!TryRenderTemplate(tpl, modelSo, out var code, out var err, extra))
                             {
-                                Debug.LogError($"[OTTUIAtlasBaker] Failed to render interactable template '{tpl.name}' for '{it.name}':\n{err}");
+                                Debug.LogError($"{LogTag} Failed to render interactable template '{tpl.name}' for '{it.name}':\n{err}");
                                 continue;
                             }
 
@@ -1225,8 +1239,7 @@ namespace OTTLabs.UIBuilder.Editor
                     }
                 }
 
-                // Derive namespace / sync mode / execution order from layout fields (with fallbacks).
-                var scriptNs   = !string.IsNullOrWhiteSpace(layout.scriptNamespace) ? layout.scriptNamespace : "VRPhoneUI";
+                // Derive sync mode / execution order from layout fields (with fallbacks).
                 var scriptSync = !string.IsNullOrWhiteSpace(layout.syncMode)        ? layout.syncMode        : "Manual";
                 var scriptExec = layout.executionOrder > 0 ? layout.executionOrder : 9999;
 
@@ -1246,7 +1259,7 @@ namespace OTTLabs.UIBuilder.Editor
                     if (TryRenderTemplate(layout.applicationScribanTemplate, layout, out var appCode, out var appErr, appExtra))
                         AddSectioned("Application", appCode);
                     else
-                        Debug.LogError($"[OTTUIAtlasBaker] Failed to render application template '{layout.applicationScribanTemplate.name}':\n{appErr}");
+                        Debug.LogError($"{LogTag} Failed to render application template '{layout.applicationScribanTemplate.name}':\n{appErr}");
                 }
 
                 // Render layout-level connection template (once, after application template).
@@ -1265,7 +1278,7 @@ namespace OTTLabs.UIBuilder.Editor
                     if (TryRenderTemplate(layout.connectionScribanTemplate, layout, out var connCode, out var connErr, connExtra))
                         AddSectioned("Connection", connCode);
                     else
-                        Debug.LogError($"[OTTUIAtlasBaker] Failed to render connection template '{layout.connectionScribanTemplate.name}':\n{connErr}");
+                        Debug.LogError($"{LogTag} Failed to render connection template '{layout.connectionScribanTemplate.name}':\n{connErr}");
                 }
 
                 // Generate _u_NavigateByMQTTState from frames with mqttState set.
@@ -1346,62 +1359,90 @@ namespace OTTLabs.UIBuilder.Editor
                 // Use layout as the primary model so templates can do model.screens etc.
                 if (!TryRenderTemplate(layout.mainScribanTemplate, layout, out var mainCode, out var mainErr, mainExtra))
                 {
-                    Debug.LogError($"[OTTUIAtlasBaker] Failed to render main script template '{layout.mainScribanTemplate.name}':\n{mainErr}");
+                    Debug.LogError($"{LogTag} Failed to render main script template '{layout.mainScribanTemplate.name}':\n{mainErr}");
                     return;
                 }
 
                 if (string.IsNullOrWhiteSpace(mainCode))
                 {
-                    Debug.LogError("[OTTUIAtlasBaker] Main script template rendered empty output.");
+                    Debug.LogError($"{LogTag} Main script template rendered empty output.");
                     return;
                 }
 
                 var outAbsPath = Path.Combine(ToAbsolutePath(scriptFolderAssetPath), fileName).Replace('\\', '/');
                 var outAssetPath = CombineAssetPath(scriptFolderAssetPath, fileName);
 
-                File.WriteAllText(outAbsPath, mainCode, Encoding.UTF8);
-                TryPinCanonicalControllerScriptGuid(outAbsPath, className);
-                AssetDatabase.ImportAsset(outAssetPath);
-                TryEnsureControllerProgramAsset(outAbsPath, outAssetPath, className);
+                // Self-heal is on only when the layout pins a canonical GUID.
+                var canonicalScriptGuid       = NormalizeGuid(layout.canonicalScriptGuid);
+                var canonicalProgramAssetGuid = NormalizeGuid(layout.canonicalProgramAssetGuid);
 
-                Debug.Log($"[OTTUIAtlasBaker] Generated script: {outAssetPath}");
+                File.WriteAllText(outAbsPath, mainCode, Encoding.UTF8);
+                if (canonicalScriptGuid != null)
+                    TryPinCanonicalControllerScriptGuid(outAbsPath, canonicalScriptGuid);
+                AssetDatabase.ImportAsset(outAssetPath);
+                if (canonicalScriptGuid != null || canonicalProgramAssetGuid != null)
+                    TryEnsureControllerProgramAsset(outAbsPath, outAssetPath, className, canonicalProgramAssetGuid);
+
+                Debug.Log($"{LogTag} Generated script: {outAssetPath}");
             }
             catch (Exception ex)
             {
-                Debug.LogError($"[OTTUIAtlasBaker] Script generation failed:\n{ex}");
+                Debug.LogError($"{LogTag} Script generation failed:\n{ex}");
             }
         }
 
-        // -------------------- Controller self-heal (fresh VPM installs) --------------------
+        // -------------------- Controller self-heal (fresh installs) --------------------
+
+        /// <summary>Asset path of an existing MonoScript file named [className].cs whose class lives in
+        /// [scriptNamespace] (or does not compile yet), or null. A Packages/ match wins over Assets/ matches.</summary>
+        private static string FindExistingScriptPath(string className, string scriptNamespace)
+        {
+            if (string.IsNullOrWhiteSpace(className)) return null;
+
+            var fileName = className + ".cs";
+            string assetsMatch = null;
+            foreach (var guid in AssetDatabase.FindAssets("t:MonoScript " + className))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (string.IsNullOrEmpty(path)) continue;
+                if (!string.Equals(Path.GetFileName(path), fileName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!File.Exists(ToAbsolutePath(path))) continue;
+                var cls = AssetDatabase.LoadAssetAtPath<MonoScript>(path)?.GetClass();
+                if (cls != null && !string.Equals(cls.Namespace ?? "", scriptNamespace ?? "", StringComparison.Ordinal)) continue;
+                if (IsPackagesPath(path)) return path;
+                if (assetsMatch == null) assetsMatch = path;
+            }
+            return assetsMatch;
+        }
 
         /// <summary>
-        /// When the generated VRPhoneController.cs is created for the first time (no .meta yet)
-        /// and the canonical script GUID is unclaimed in this project, pre-write the .meta with
-        /// the canonical GUID so the shipped prefab's proxy component reference resolves.
+        /// When the generated controller script is created for the first time (no .meta yet)
+        /// and the layout's canonical script GUID is unclaimed in this project, pre-write the
+        /// .meta with that GUID so a shipping prefab's proxy component reference resolves.
         /// Must run after the .cs is written but BEFORE AssetDatabase.ImportAsset.
         /// </summary>
-        private static void TryPinCanonicalControllerScriptGuid(string csAbsPath, string className)
+        private static void TryPinCanonicalControllerScriptGuid(string csAbsPath, string canonicalScriptGuid)
         {
-            if (!string.Equals(className, "VRPhoneController", StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(canonicalScriptGuid))
                 return;
 
             var metaAbsPath = csAbsPath + ".meta";
             if (File.Exists(metaAbsPath))
                 return; // existing file keeps its GUID (e.g. the package source project)
 
-            // GUIDToAssetPath can report stale entries for files deleted outside Unity —
+            // GUIDToAssetPath can report stale entries for files deleted outside Unity -
             // only treat the GUID as taken when the mapped file actually exists.
-            var owner = AssetDatabase.GUIDToAssetPath(CANONICAL_CONTROLLER_SCRIPT_GUID);
+            var owner = AssetDatabase.GUIDToAssetPath(canonicalScriptGuid);
             if (!string.IsNullOrEmpty(owner) && File.Exists(ToAbsolutePath(owner)))
             {
-                Debug.LogWarning($"[OTTUIAtlasBaker] Canonical controller script GUID is already used by '{owner}'; " +
-                                 "the generated script gets a fresh GUID and the shipped prefab will not auto-heal.");
+                Debug.LogWarning($"{LogTag} Canonical controller script GUID is already used by '{owner}'; " +
+                                 "the generated script gets a fresh GUID and the shipping prefab will not auto-heal.");
                 return;
             }
 
             File.WriteAllText(metaAbsPath,
                 "fileFormatVersion: 2\n" +
-                $"guid: {CANONICAL_CONTROLLER_SCRIPT_GUID}\n" +
+                $"guid: {canonicalScriptGuid}\n" +
                 "MonoImporter:\n" +
                 "  externalObjects: {}\n" +
                 "  serializedVersion: 2\n" +
@@ -1412,21 +1453,19 @@ namespace OTTLabs.UIBuilder.Editor
                 "  assetBundleName: \n" +
                 "  assetBundleVariant: \n",
                 Encoding.UTF8);
-            Debug.Log("[OTTUIAtlasBaker] Pinned canonical GUID for generated VRPhoneController.cs (prefab self-heal).");
+            Debug.Log($"{LogTag} Pinned canonical GUID for generated {Path.GetFileName(csAbsPath)} (prefab self-heal).");
         }
 
         /// <summary>
-        /// Ensures an UdonSharpProgramAsset exists next to the generated VRPhoneController.cs.
+        /// Ensures an UdonSharpProgramAsset exists next to the generated controller script.
         /// UdonSharp does not create program assets for scripts written via the filesystem, and
-        /// the release ZIP excludes the generated one, so first bake after a VPM install must
-        /// create it — with the canonical GUID, so the prefab's programSource reference resolves.
+        /// a release ZIP excludes the generated one, so the first bake after a fresh install must
+        /// create it - with the layout's canonical program asset GUID when one is configured, so
+        /// the prefab's programSource reference resolves.
         /// Must run AFTER the .cs has been imported (its GUID must be queryable).
         /// </summary>
-        private static void TryEnsureControllerProgramAsset(string csAbsPath, string csAssetPath, string className)
+        private static void TryEnsureControllerProgramAsset(string csAbsPath, string csAssetPath, string className, string canonicalProgramAssetGuid)
         {
-            if (!string.Equals(className, "VRPhoneController", StringComparison.Ordinal))
-                return;
-
             var assetAbsPath = csAbsPath.Substring(0, csAbsPath.Length - 3) + ".asset";
             if (File.Exists(assetAbsPath))
                 return; // program asset already exists (source project or repeated bake)
@@ -1434,7 +1473,7 @@ namespace OTTLabs.UIBuilder.Editor
             var csGuid = AssetDatabase.AssetPathToGUID(csAssetPath);
             if (string.IsNullOrEmpty(csGuid))
             {
-                Debug.LogWarning("[OTTUIAtlasBaker] Could not resolve GUID of the generated script; skipping program asset creation.");
+                Debug.LogWarning($"{LogTag} Could not resolve GUID of the generated script; skipping program asset creation.");
                 return;
             }
 
@@ -1473,31 +1512,34 @@ namespace OTTLabs.UIBuilder.Editor
                 "    SerializationNodes: []\n",
                 Encoding.UTF8);
 
-            var assetOwner = AssetDatabase.GUIDToAssetPath(CANONICAL_CONTROLLER_ASSET_GUID);
-            if (!string.IsNullOrEmpty(assetOwner) && !File.Exists(ToAbsolutePath(assetOwner)))
-                assetOwner = null; // stale mapping to a file deleted outside Unity
-            if (string.IsNullOrEmpty(assetOwner))
+            if (!string.IsNullOrEmpty(canonicalProgramAssetGuid))
             {
-                File.WriteAllText(assetAbsPath + ".meta",
-                    "fileFormatVersion: 2\n" +
-                    $"guid: {CANONICAL_CONTROLLER_ASSET_GUID}\n" +
-                    "NativeFormatImporter:\n" +
-                    "  externalObjects: {}\n" +
-                    "  mainObjectFileID: 11400000\n" +
-                    "  userData: \n" +
-                    "  assetBundleName: \n" +
-                    "  assetBundleVariant: \n",
-                    Encoding.UTF8);
-            }
-            else
-            {
-                Debug.LogWarning($"[OTTUIAtlasBaker] Canonical controller program asset GUID is already used by '{assetOwner}'; " +
-                                 "the new program asset gets a fresh GUID and the shipped prefab will not auto-heal.");
+                var assetOwner = AssetDatabase.GUIDToAssetPath(canonicalProgramAssetGuid);
+                if (!string.IsNullOrEmpty(assetOwner) && !File.Exists(ToAbsolutePath(assetOwner)))
+                    assetOwner = null; // stale mapping to a file deleted outside Unity
+                if (string.IsNullOrEmpty(assetOwner))
+                {
+                    File.WriteAllText(assetAbsPath + ".meta",
+                        "fileFormatVersion: 2\n" +
+                        $"guid: {canonicalProgramAssetGuid}\n" +
+                        "NativeFormatImporter:\n" +
+                        "  externalObjects: {}\n" +
+                        "  mainObjectFileID: 11400000\n" +
+                        "  userData: \n" +
+                        "  assetBundleName: \n" +
+                        "  assetBundleVariant: \n",
+                        Encoding.UTF8);
+                }
+                else
+                {
+                    Debug.LogWarning($"{LogTag} Canonical controller program asset GUID is already used by '{assetOwner}'; " +
+                                     "the new program asset gets a fresh GUID and the shipping prefab will not auto-heal.");
+                }
             }
 
             var assetAssetPath = csAssetPath.Substring(0, csAssetPath.Length - 3) + ".asset";
             AssetDatabase.ImportAsset(assetAssetPath);
-            Debug.Log($"[OTTUIAtlasBaker] Created UdonSharp program asset: {assetAssetPath} (prefab self-heal).");
+            Debug.Log($"{LogTag} Created UdonSharp program asset: {assetAssetPath} (prefab self-heal).");
         }
 
         // -------------------- Helpers --------------------
@@ -2383,7 +2425,7 @@ namespace OTTLabs.UIBuilder.Editor
         
             // If font is missing, TMP can silently render nothing (so fail loudly)
             if (tmp.font == null)
-                Debug.LogWarning("[OTTUIAtlasBaker] TextSource font is null; text may not render.");
+                Debug.LogWarning($"{LogTag} TextSource font is null; text may not render.");
         
             // Map padding to TMP margin (L, T, R, B).
             var padX = Mathf.Max(0, ts.padding.x);

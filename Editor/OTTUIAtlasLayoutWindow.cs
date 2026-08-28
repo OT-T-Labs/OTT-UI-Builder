@@ -11,9 +11,11 @@ namespace OTTLabs.UIBuilder.Editor
 {
     public class OTTUIAtlasLayoutWindow : EditorWindow
     {
+        private const string LogTag = "[OTTUIAtlasLayoutWindow]";
+
         private OTTUIAtlasLayout layout;
 
-        private string bakeBaseName = "VRPhoneUI";
+        private string bakeBaseName = "";
 
         private float leftPaneWidth = 420f;
         private Vector2 leftScroll;
@@ -40,6 +42,27 @@ namespace OTTLabs.UIBuilder.Editor
         // after the layout hasn't been edited for SAVE_DEBOUNCE_SECONDS.
         private const double SAVE_DEBOUNCE_SECONDS = 12.0;
         private double _lastDirtyTime = -1;
+
+        private static GUIStyle _placeholderStyle;
+
+        private static GUIStyle PlaceholderStyle
+        {
+            get
+            {
+                if (_placeholderStyle == null)
+                {
+                    var pad = EditorStyles.textField.padding;
+                    _placeholderStyle = new GUIStyle(EditorStyles.label)
+                    {
+                        fontStyle = FontStyle.Italic,
+                        alignment = EditorStyles.textField.alignment,
+                        padding = new RectOffset(pad.left, pad.right, pad.top, pad.bottom),
+                    };
+                    _placeholderStyle.normal.textColor = new Color(0.5f, 0.5f, 0.5f);
+                }
+                return _placeholderStyle;
+            }
+        }
 
         private bool CanBuildCanvas() =>
             _sceneRef != null &&
@@ -81,15 +104,15 @@ namespace OTTLabs.UIBuilder.Editor
             var parent = _sceneRef.renderQuadRenderer.transform;
             if (parent == null) return;
 
-            var found = parent.Find("VRPhoneCanvasRoot");
+            var found = parent.Find(OTTUICanvasBuildPipeline.CanvasRootName);
+            if (found == null) found = parent.Find(OTTUICanvasBuildPipeline.LegacyCanvasRootName);
             if (found != null)
             {
                 Undo.RecordObject(_sceneRef, "Assign Canvas Root");
                 _sceneRef.canvasRoot = found;
                 EditorUtility.SetDirty(_sceneRef);
             }
-            // Canvas root must be assigned manually -- auto-creation removed to avoid
-            // placing it in the wrong location (e.g. the user already has a canvas GameObject).
+            // Never auto-create the canvas root here; the user may already have a canvas GameObject.
         }
 
         private void AssignTargetController()
@@ -152,13 +175,13 @@ namespace OTTLabs.UIBuilder.Editor
             if (_sceneRef == null) return;
 
             var scriptLayout = _sceneRef.atlasLayout is OTTUIAtlasLayout sl ? sl : layout;
-            if (scriptLayout == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] No layout assigned -- bake atlas first."); return; }
+            if (scriptLayout == null) { Debug.LogError(LogTag + " No layout assigned -- bake atlas first."); return; }
 
             var monoScript = ResolveMainScript(scriptLayout);
-            if (monoScript == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] Controller script not found -- bake atlas first to generate it."); return; }
+            if (monoScript == null) { Debug.LogError(LogTag + " Controller script not found -- bake atlas first to generate it."); return; }
 
             var scriptType = monoScript.GetClass();
-            if (scriptType == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] Could not resolve controller script type."); return; }
+            if (scriptType == null) { Debug.LogError(LogTag + " Could not resolve controller script type."); return; }
 
             // Use the already-assigned targetScreenController's GO if available,
             // otherwise find or create a ScreenController child.
@@ -187,7 +210,7 @@ namespace OTTLabs.UIBuilder.Editor
             if (existing == null)
                 existing = AddUdonSharpComponent(controllerChild.gameObject, scriptType);
 
-            if (existing == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] Failed to add controller script."); return; }
+            if (existing == null) { Debug.LogError(LogTag + " Failed to add controller script."); return; }
 
             // Always re-link references (handles both new and existing controllers).
             LinkControllerReferences(existing, _sceneRef.renderQuadRenderer, _sceneRef.canvasRoot,
@@ -200,7 +223,7 @@ namespace OTTLabs.UIBuilder.Editor
             EditorUtility.SetDirty(_sceneRef);
             ScheduleControllerRenormalize(_sceneRef, existing);
 
-            Debug.Log($"[OTTUIAtlasLayoutWindow] Attached {scriptType.Name} to {controllerChild.name}.", controllerChild.gameObject);
+            Debug.Log($"{LogTag} Attached {scriptType.Name} to {controllerChild.name}.", controllerChild.gameObject);
         }
 
         private static void ScheduleControllerRenormalize(OTTUICanvasBuilder sceneRef, Component rawAdded)
@@ -336,7 +359,7 @@ namespace OTTLabs.UIBuilder.Editor
         {
             if (_sceneRef == null)
             {
-                Debug.LogError("[OTTUIAtlasLayoutWindow] No Screen Scene Ref assigned.");
+                Debug.LogError(LogTag + " No Screen Scene Ref assigned.");
                 return;
             }
 
@@ -344,19 +367,19 @@ namespace OTTLabs.UIBuilder.Editor
             var buildLayout = sceneLayout != null ? sceneLayout : layout;
             if (buildLayout == null)
             {
-                Debug.LogError("[OTTUIAtlasLayoutWindow] Layout is null.");
+                Debug.LogError(LogTag + " Layout is null.");
                 return;
             }
             if (_sceneRef.renderQuadRenderer == null)
             {
-                Debug.LogError("[OTTUIAtlasLayoutWindow] Render Quad Renderer is null.");
+                Debug.LogError(LogTag + " Render Quad Renderer is null.");
                 return;
             }
 
             AssignCanvasRoot();
             if (_sceneRef.canvasRoot == null)
             {
-                Debug.LogError("[OTTUIAtlasLayoutWindow] Canvas Root is null and could not be resolved.");
+                Debug.LogError(LogTag + " Canvas Root is null and could not be resolved.");
                 return;
             }
 
@@ -374,7 +397,7 @@ namespace OTTLabs.UIBuilder.Editor
 
             if (_sceneRef.targetScreenController == null)
             {
-                Debug.LogError("[OTTUIAtlasLayoutWindow] Target Screen Controller is null.");
+                Debug.LogError(LogTag + " Target Screen Controller is null.");
                 return;
             }
 
@@ -388,7 +411,7 @@ namespace OTTLabs.UIBuilder.Editor
             bool ok = false;
             try
             {
-                ok = TryInvokeInternalBuilderFromLayout(
+                ok = OTTUICanvasBuildPipeline.Build(
                     buildLayout,
                     _sceneRef.renderQuadRenderer,
                     _sceneRef.canvasRoot,
@@ -420,85 +443,7 @@ namespace OTTLabs.UIBuilder.Editor
             AssignCanvasRoot();
 
             if (!ok)
-                Debug.LogError("[OTTUIAtlasLayoutWindow] Canvas Builder failed. See console for details.", buildLayout);
-        }
-
-        private static bool TryInvokeInternalBuilderFromLayout(
-            OTTUIAtlasLayout layout,
-            Renderer renderQuadRenderer,
-            Transform canvasRoot,
-            Component targetScreenController,
-            float canvasForwardOffsetMeters,
-            float uiUnitsPerMeter,
-            bool deleteOrphans,
-            bool logVerbose)
-        {
-            // Collect ALL candidates named OTTUICanvasBuildPipeline (duplicate-safe)
-            var candidates = AppDomain.CurrentDomain.GetAssemblies()
-                .SelectMany(a =>
-                {
-                    try { return a.GetTypes(); }
-                    catch { return Array.Empty<Type>(); }
-                })
-                .Where(t => t != null && t.Name == "OTTUICanvasBuildPipeline")
-                .ToList();
-
-            if (candidates.Count == 0)
-            {
-                Debug.LogError("[OTTUIAtlasLayoutWindow] Could not find OTTUICanvasBuildPipeline type. Is it compiling?");
-                return false;
-            }
-
-            // Find the first candidate that actually has the expected overload
-            System.Reflection.MethodInfo m = null;
-            Type chosenType = null;
-
-            foreach (var tt in candidates)
-            {
-                var methods = tt.GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-
-                m = methods.FirstOrDefault(mi =>
-                {
-                    if (mi.Name != "Build" && mi.Name != "BuildFromLayout") return false;
-
-                    var p = mi.GetParameters();
-                    if (p.Length != 8) return false;
-
-                    // Important: must start with the exact layout type
-                    return p[0].ParameterType == typeof(OTTUIAtlasLayout);
-                });
-
-                if (m != null)
-                {
-                    chosenType = tt;
-                    break;
-                }
-            }
-
-            if (m == null)
-            {
-                // Helpful diagnostics: list which assemblies had the type, so you can delete the zombie copy.
-                var where = string.Join(", ", candidates.Select(c => c.Assembly.GetName().Name).Distinct());
-                Debug.LogError("[OTTUIAtlasLayoutWindow] No suitable layout-based builder overload found on OTTUICanvasBuildPipeline. " +
-                               "Expected Build(...) or BuildFromLayout(...) with 8 args starting with OTTUIAtlasLayout. " +
-                               $"Found type(s) in assemblies: {where}");
-                return false;
-            }
-
-            // Invoke the chosen overload
-            object result = m.Invoke(null, new object[]
-            {
-                layout,
-                renderQuadRenderer,
-                canvasRoot,
-                targetScreenController,
-                canvasForwardOffsetMeters,
-                uiUnitsPerMeter,
-                deleteOrphans,
-                logVerbose
-            });
-
-            return result is bool b && b;
+                Debug.LogError(LogTag + " Canvas Builder failed. See console for details.", buildLayout);
         }
 
         private static string ToGidString(UnityEngine.Object obj)
@@ -611,14 +556,14 @@ namespace OTTLabs.UIBuilder.Editor
             if (setupMethod == null) return;
 
             try { setupMethod.Invoke(null, new object[] { proxy }); }
-            catch (Exception e) { Debug.LogWarning($"[OTTUIAtlasLayoutWindow] RunBehaviourSetupWithUndo threw: {e.InnerException ?? e}"); }
+            catch (Exception e) { Debug.LogWarning($"{LogTag} RunBehaviourSetupWithUndo threw: {e.InnerException ?? e}"); }
 
             // Final fallback: if the UdonBehaviour still isn't on the GO, add it directly so
             // the builder can at least wire button events (program source won't be set, but
             // UdonSharp will link it on next compile / Re-normalize).
             if (controller.gameObject.GetComponent(udonType) == null)
             {
-                Debug.LogWarning("[OTTUIAtlasLayoutWindow] RunBehaviourSetupWithUndo did not produce a UdonBehaviour -- adding one directly. Press Re-normalize after UdonSharp compiles.");
+                Debug.LogWarning(LogTag + " RunBehaviourSetupWithUndo did not produce a UdonBehaviour -- adding one directly. Press Re-normalize after UdonSharp compiles.");
                 Undo.AddComponent(controller.gameObject, udonType);
             }
         }
@@ -655,8 +600,8 @@ namespace OTTLabs.UIBuilder.Editor
         private Vector2 dragStartMouseScreen;
         private RectInt dragStartRect;
 
-        [MenuItem("OTT Labs/VRPhone/UI Layout Editor")]
-        public static OTTUIAtlasLayoutWindow Open() => GetWindow<OTTUIAtlasLayoutWindow>("VRPhone UI Editor");
+        [MenuItem("OTT Labs/UI Builder/Layout Editor")]
+        public static OTTUIAtlasLayoutWindow Open() => GetWindow<OTTUIAtlasLayoutWindow>("OTT UI Builder");
 
         public void SelectSceneRef(OTTUICanvasBuilder sceneRef)
         {
@@ -709,7 +654,7 @@ namespace OTTLabs.UIBuilder.Editor
 
             if (!layout)
             {
-                EditorGUILayout.HelpBox("Create a layout asset: Assets -> Create -> VRPhoneUI -> Atlas Layout", MessageType.Info);
+                EditorGUILayout.HelpBox($"Create a layout asset: Assets -> Create -> {OTTUIAtlasLayout.CreateAssetMenuPath.Replace("/", " -> ")}", MessageType.Info);
                 return;
             }
 
@@ -752,7 +697,7 @@ namespace OTTLabs.UIBuilder.Editor
         {
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                GUILayout.Label("VRPhone UI Atlas Layout", GUILayout.Width(180));
+                GUILayout.Label("OTT UI Atlas Layout", GUILayout.Width(180));
                 GUILayout.FlexibleSpace();
 
                 LoadBuilderPrefs();
@@ -773,7 +718,7 @@ namespace OTTLabs.UIBuilder.Editor
                         if (CanBuildCanvas())
                             RunCanvasBuilder();
                         else
-                            Debug.LogWarning("Bake All: skipped canvas rebuild -- scene references are incomplete.");
+                            Debug.LogWarning(LogTag + " Bake All: skipped canvas rebuild -- scene references are incomplete.");
                     }
                 }
 
@@ -785,7 +730,7 @@ namespace OTTLabs.UIBuilder.Editor
                         AssetDatabase.SaveAssetIfDirty(layout);
                         OTTUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
                         if (png) layout.existingAtlasPreview = png;
-                        Debug.Log($"Baked texture: {png}");
+                        Debug.Log($"{LogTag} Baked texture: {png}");
                     }
                 }
 
@@ -950,7 +895,7 @@ namespace OTTLabs.UIBuilder.Editor
             using (var change = new EditorGUI.ChangeCheckScope())
             {
                 _sceneRef = (OTTUICanvasBuilder)EditorGUILayout.ObjectField(
-                    new GUIContent("Screen Scene Ref", "OTTUICanvasBuilder component on a scene object. Add one per screen."),
+                    new GUIContent("Screen Scene Ref", $"{nameof(OTTUICanvasBuilder)} component on a scene object. Add one per screen."),
                     _sceneRef,
                     typeof(OTTUICanvasBuilder),
                     true
@@ -974,8 +919,8 @@ namespace OTTLabs.UIBuilder.Editor
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     EditorGUILayout.HelpBox(
-                        "No Screen Scene Ref selected. Attach a OTTUICanvasBuilder component " +
-                        "(via Add Component -> OT&T Labs -> VRPhone -> Screen Scene Ref) to a scene object for each screen.",
+                        $"No Screen Scene Ref selected. Attach an {nameof(OTTUICanvasBuilder)} component " +
+                        $"(via Add Component -> {OTTUICanvasBuilder.AddComponentMenuPath.Replace("/", " -> ")}) to a scene object for each screen.",
                         MessageType.Warning
                     );
                     if (GUILayout.Button("Add to Selected", GUILayout.Width(110), GUILayout.Height(38)))
@@ -995,7 +940,7 @@ namespace OTTLabs.UIBuilder.Editor
                         }
                         else
                         {
-                            Debug.LogWarning("[OTTUIAtlasLayoutWindow] Select a GameObject in the Hierarchy first.");
+                            Debug.LogWarning(LogTag + " Select a GameObject in the Hierarchy first.");
                         }
                     }
                 }
@@ -1128,7 +1073,15 @@ namespace OTTLabs.UIBuilder.Editor
             EditorGUILayout.LabelField("Bake / Build", EditorStyles.boldLabel);
 
             layout.outputFolder = (DefaultAsset)EditorGUILayout.ObjectField("Output Folder", layout.outputFolder, typeof(DefaultAsset), false);
-            bakeBaseName = EditorGUILayout.TextField("Base Name", bakeBaseName);
+            var baseNameRow = EditorGUILayout.GetControlRect();
+            bakeBaseName = EditorGUI.TextField(baseNameRow,
+                new GUIContent("Base Name", "File base name for the baked atlas texture and script. Leave empty to use the layout asset name."),
+                bakeBaseName);
+            if (string.IsNullOrEmpty(bakeBaseName) && Event.current.type == EventType.Repaint)
+            {
+                var placeholderRect = new Rect(baseNameRow.x + EditorGUIUtility.labelWidth, baseNameRow.y, baseNameRow.width - EditorGUIUtility.labelWidth, baseNameRow.height);
+                GUI.Label(placeholderRect, layout.name, PlaceholderStyle);
+            }
 
             EditorGUILayout.Space(6);
 
@@ -1170,13 +1123,13 @@ namespace OTTLabs.UIBuilder.Editor
                         {
                             OTTUIAtlasBaker.BakeScript(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName);
                             AttachControllerScript();
-                            Debug.Log("Generated Udon script.");
+                            Debug.Log(LogTag + " Generated Udon script.");
                         }
                         if (_doBakeTexture)
                         {
                             OTTUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
                             if (png) layout.existingAtlasPreview = png;
-                            Debug.Log($"Baked texture: {png}");
+                            Debug.Log($"{LogTag} Baked texture: {png}");
                         }
                         if (_doBuildCanvas)
                             RunCanvasBuilder();
@@ -1322,7 +1275,7 @@ namespace OTTLabs.UIBuilder.Editor
                             if (atlasFull)
                             {
                                 EditorUtility.DisplayDialog("Atlas Full",
-                                    $"Not enough free space in the {layout.atlasWidth}×{layout.atlasHeight} atlas " +
+                                    $"Not enough free space in the {layout.atlasWidth}x{layout.atlasHeight} atlas " +
                                     "to clone all frames of this screen.\n" +
                                     "Increase the atlas size or remove unused frames first.",
                                     "OK");
@@ -1472,7 +1425,7 @@ namespace OTTLabs.UIBuilder.Editor
                     if (!TryFindFreeAtlasRect(layout, fw, fh, out var freeRect))
                     {
                         EditorUtility.DisplayDialog("Atlas Full",
-                            $"No free {fw}×{fh} region in the {layout.atlasWidth}×{layout.atlasHeight} atlas.\n" +
+                            $"No free {fw}x{fh} region in the {layout.atlasWidth}x{layout.atlasHeight} atlas.\n" +
                             "Increase the atlas size or remove unused frames first.",
                             "OK");
                     }
@@ -2805,7 +2758,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
         }
 
         /// <summary>
-        /// Finds the first unoccupied rectangle of size (w×h) in the atlas by scanning candidate
+        /// Finds the first unoccupied rectangle of size (w x h) in the atlas by scanning candidate
         /// positions derived from the edges of every existing frame across all screens.
         /// <paramref name="extraOccupied"/> can supply rects already claimed in the same operation
         /// (e.g. while placing multiple frames of a cloned screen sequentially).
@@ -3448,7 +3401,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         bool isActive = (s == activeScreen) && (f == activeFrame);
                         bool isDisabled = !s.enabled || !f.enabled;
 
-                        // Frame outline (disabled frames stay visible — they still reserve atlas space — but dimmed gray)
+                        // Frame outline (disabled frames stay visible - they still reserve atlas space - but dimmed gray)
                         Handles.color = isDisabled ? new Color(0.6f, 0.6f, 0.6f, isActive ? 0.6f : 0.2f)
                                       : isActive ? new Color(1f, 0.85f, 0.2f, 0.95f) : new Color(0.4f, 0.8f, 1f, 0.25f);
                         Handles.DrawAAPolyLine(isActive ? 2.5f : 1.5f,
