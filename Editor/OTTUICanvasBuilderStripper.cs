@@ -4,15 +4,15 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace VRPhoneUI.Editor
+namespace OTTLabs.UIBuilder.Editor
 {
     /// <summary>
-    /// Destroys every VRPhoneUICanvasBuilder component before the scene is
+    /// Destroys every OTTUICanvasBuilder component before the scene is
     /// packaged for a build (including VRChat world uploads).
     /// This strips the serialized references (atlasLayout, sprites, etc.)
     /// so they are not dragged into the uploaded asset bundle.
     /// </summary>
-    public class VRPhoneUICanvasBuilderStripper : IProcessSceneWithReport
+    public class OTTUICanvasBuilderStripper : IProcessSceneWithReport
     {
         public int callbackOrder => 0;
 
@@ -24,7 +24,7 @@ namespace VRPhoneUI.Editor
 
             foreach (var root in scene.GetRootGameObjects())
             {
-                foreach (var builder in root.GetComponentsInChildren<VRPhoneUICanvasBuilder>(true))
+                foreach (var builder in root.GetComponentsInChildren<OTTUICanvasBuilder>(true))
                 {
                     Object.DestroyImmediate(builder);
                 }

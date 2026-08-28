@@ -7,11 +7,11 @@ using UnityEngine;
 using ScribanGen;
 using TMPro;
 
-namespace VRPhoneUI.Editor
+namespace OTTLabs.UIBuilder.Editor
 {
-    public class VRPhoneUIAtlasLayoutWindow : EditorWindow
+    public class OTTUIAtlasLayoutWindow : EditorWindow
     {
-        private VRPhoneUIAtlasLayout layout;
+        private OTTUIAtlasLayout layout;
 
         private string bakeBaseName = "VRPhoneUI";
 
@@ -19,15 +19,15 @@ namespace VRPhoneUI.Editor
         private Vector2 leftScroll;
         private Vector2 interactablesScroll;
 
-        private const string PrefKey_SceneRefGid        = "VRPhoneUI.CanvasBuilder.SceneRefGid";
-        private const string PrefKey_LogVerbose          = "VRPhoneUI.CanvasBuilder.LogVerbose";
-        private const string PrefKey_AutoRebuild         = "VRPhoneUI.CanvasBuilder.AutoRebuild";
-        private const string PrefKey_DoBakeScript         = "VRPhoneUI.CanvasBuilder.DoBakeScript";
-        private const string PrefKey_DoBakeTexture       = "VRPhoneUI.CanvasBuilder.DoBakeTexture";
-        private const string PrefKey_DoBuildCanvas       = "VRPhoneUI.CanvasBuilder.DoBuildCanvas";
+        private const string PrefKey_SceneRefGid        = "OTTLabs.UIBuilder.SceneRefGid";
+        private const string PrefKey_LogVerbose          = "OTTLabs.UIBuilder.LogVerbose";
+        private const string PrefKey_AutoRebuild         = "OTTLabs.UIBuilder.AutoRebuild";
+        private const string PrefKey_DoBakeScript         = "OTTLabs.UIBuilder.DoBakeScript";
+        private const string PrefKey_DoBakeTexture       = "OTTLabs.UIBuilder.DoBakeTexture";
+        private const string PrefKey_DoBuildCanvas       = "OTTLabs.UIBuilder.DoBuildCanvas";
 
         private bool _builderPrefsLoaded;
-        private VRPhoneUICanvasBuilder _sceneRef;
+        private OTTUICanvasBuilder _sceneRef;
         private bool _cbLogVerbose;
         private bool _cbAutoRebuild = false;
         private bool _doBakeScript    = true;
@@ -51,7 +51,7 @@ namespace VRPhoneUI.Editor
             if (_builderPrefsLoaded) return;
             _builderPrefsLoaded = true;
 
-            _sceneRef = ResolveFromGid<VRPhoneUICanvasBuilder>(EditorPrefs.GetString(PrefKey_SceneRefGid, ""));
+            _sceneRef = ResolveFromGid<OTTUICanvasBuilder>(EditorPrefs.GetString(PrefKey_SceneRefGid, ""));
             _cbLogVerbose       = EditorPrefs.GetBool(PrefKey_LogVerbose, false);
             _cbAutoRebuild      = EditorPrefs.GetBool(PrefKey_AutoRebuild, false);
             _doBakeScript    = EditorPrefs.GetBool(PrefKey_DoBakeScript, true);
@@ -97,7 +97,7 @@ namespace VRPhoneUI.Editor
             if (_sceneRef == null) return;
             if (_sceneRef.targetScreenController != null && !_sceneRef.targetScreenController.Equals(null)) return;
 
-            var scriptLayout = _sceneRef.atlasLayout is VRPhoneUIAtlasLayout sl ? sl : layout;
+            var scriptLayout = _sceneRef.atlasLayout is OTTUIAtlasLayout sl ? sl : layout;
             if (scriptLayout == null) return;
 
             var monoScript = ResolveMainScript(scriptLayout);
@@ -151,14 +151,14 @@ namespace VRPhoneUI.Editor
         {
             if (_sceneRef == null) return;
 
-            var scriptLayout = _sceneRef.atlasLayout is VRPhoneUIAtlasLayout sl ? sl : layout;
-            if (scriptLayout == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] No layout assigned -- bake atlas first."); return; }
+            var scriptLayout = _sceneRef.atlasLayout is OTTUIAtlasLayout sl ? sl : layout;
+            if (scriptLayout == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] No layout assigned -- bake atlas first."); return; }
 
             var monoScript = ResolveMainScript(scriptLayout);
-            if (monoScript == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Controller script not found -- bake atlas first to generate it."); return; }
+            if (monoScript == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] Controller script not found -- bake atlas first to generate it."); return; }
 
             var scriptType = monoScript.GetClass();
-            if (scriptType == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Could not resolve controller script type."); return; }
+            if (scriptType == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] Could not resolve controller script type."); return; }
 
             // Use the already-assigned targetScreenController's GO if available,
             // otherwise find or create a ScreenController child.
@@ -187,7 +187,7 @@ namespace VRPhoneUI.Editor
             if (existing == null)
                 existing = AddUdonSharpComponent(controllerChild.gameObject, scriptType);
 
-            if (existing == null) { Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Failed to add controller script."); return; }
+            if (existing == null) { Debug.LogError("[OTTUIAtlasLayoutWindow] Failed to add controller script."); return; }
 
             // Always re-link references (handles both new and existing controllers).
             LinkControllerReferences(existing, _sceneRef.renderQuadRenderer, _sceneRef.canvasRoot,
@@ -200,10 +200,10 @@ namespace VRPhoneUI.Editor
             EditorUtility.SetDirty(_sceneRef);
             ScheduleControllerRenormalize(_sceneRef, existing);
 
-            Debug.Log($"[VRPhoneUIAtlasLayoutWindow] Attached {scriptType.Name} to {controllerChild.name}.", controllerChild.gameObject);
+            Debug.Log($"[OTTUIAtlasLayoutWindow] Attached {scriptType.Name} to {controllerChild.name}.", controllerChild.gameObject);
         }
 
-        private static void ScheduleControllerRenormalize(VRPhoneUICanvasBuilder sceneRef, Component rawAdded)
+        private static void ScheduleControllerRenormalize(OTTUICanvasBuilder sceneRef, Component rawAdded)
         {
             // UdonSharp adds the companion UdonBehaviour asynchronously after a domain event.
             // Retry normalization on the next editor frame (and once more after that).
@@ -316,7 +316,7 @@ namespace VRPhoneUI.Editor
             if (changed) so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static MonoScript ResolveMainScript(VRPhoneUIAtlasLayout l)
+        private static MonoScript ResolveMainScript(OTTUIAtlasLayout l)
         {
             if (l == null || l.mainScriptOutputFolder == null || string.IsNullOrEmpty(l.mainScriptFileName))
                 return null;
@@ -336,27 +336,27 @@ namespace VRPhoneUI.Editor
         {
             if (_sceneRef == null)
             {
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] No Screen Scene Ref assigned.");
+                Debug.LogError("[OTTUIAtlasLayoutWindow] No Screen Scene Ref assigned.");
                 return;
             }
 
-            var sceneLayout = _sceneRef.atlasLayout as VRPhoneUIAtlasLayout;
+            var sceneLayout = _sceneRef.atlasLayout as OTTUIAtlasLayout;
             var buildLayout = sceneLayout != null ? sceneLayout : layout;
             if (buildLayout == null)
             {
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Layout is null.");
+                Debug.LogError("[OTTUIAtlasLayoutWindow] Layout is null.");
                 return;
             }
             if (_sceneRef.renderQuadRenderer == null)
             {
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Render Quad Renderer is null.");
+                Debug.LogError("[OTTUIAtlasLayoutWindow] Render Quad Renderer is null.");
                 return;
             }
 
             AssignCanvasRoot();
             if (_sceneRef.canvasRoot == null)
             {
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Canvas Root is null and could not be resolved.");
+                Debug.LogError("[OTTUIAtlasLayoutWindow] Canvas Root is null and could not be resolved.");
                 return;
             }
 
@@ -374,7 +374,7 @@ namespace VRPhoneUI.Editor
 
             if (_sceneRef.targetScreenController == null)
             {
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Target Screen Controller is null.");
+                Debug.LogError("[OTTUIAtlasLayoutWindow] Target Screen Controller is null.");
                 return;
             }
 
@@ -420,11 +420,11 @@ namespace VRPhoneUI.Editor
             AssignCanvasRoot();
 
             if (!ok)
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Canvas Builder failed. See console for details.", buildLayout);
+                Debug.LogError("[OTTUIAtlasLayoutWindow] Canvas Builder failed. See console for details.", buildLayout);
         }
 
         private static bool TryInvokeInternalBuilderFromLayout(
-            VRPhoneUIAtlasLayout layout,
+            OTTUIAtlasLayout layout,
             Renderer renderQuadRenderer,
             Transform canvasRoot,
             Component targetScreenController,
@@ -433,19 +433,19 @@ namespace VRPhoneUI.Editor
             bool deleteOrphans,
             bool logVerbose)
         {
-            // Collect ALL candidates named VRPhoneUICanvasBuilder_Internal (duplicate-safe)
+            // Collect ALL candidates named OTTUICanvasBuildPipeline (duplicate-safe)
             var candidates = AppDomain.CurrentDomain.GetAssemblies()
                 .SelectMany(a =>
                 {
                     try { return a.GetTypes(); }
                     catch { return Array.Empty<Type>(); }
                 })
-                .Where(t => t != null && t.Name == "VRPhoneUICanvasBuilder_Internal")
+                .Where(t => t != null && t.Name == "OTTUICanvasBuildPipeline")
                 .ToList();
 
             if (candidates.Count == 0)
             {
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] Could not find VRPhoneUICanvasBuilder_Internal type. Is it compiling?");
+                Debug.LogError("[OTTUIAtlasLayoutWindow] Could not find OTTUICanvasBuildPipeline type. Is it compiling?");
                 return false;
             }
 
@@ -465,7 +465,7 @@ namespace VRPhoneUI.Editor
                     if (p.Length != 8) return false;
 
                     // Important: must start with the exact layout type
-                    return p[0].ParameterType == typeof(VRPhoneUIAtlasLayout);
+                    return p[0].ParameterType == typeof(OTTUIAtlasLayout);
                 });
 
                 if (m != null)
@@ -479,8 +479,8 @@ namespace VRPhoneUI.Editor
             {
                 // Helpful diagnostics: list which assemblies had the type, so you can delete the zombie copy.
                 var where = string.Join(", ", candidates.Select(c => c.Assembly.GetName().Name).Distinct());
-                Debug.LogError("[VRPhoneUIAtlasLayoutWindow] No suitable layout-based builder overload found on VRPhoneUICanvasBuilder_Internal. " +
-                               "Expected Build(...) or BuildFromLayout(...) with 8 args starting with VRPhoneUIAtlasLayout. " +
+                Debug.LogError("[OTTUIAtlasLayoutWindow] No suitable layout-based builder overload found on OTTUICanvasBuildPipeline. " +
+                               "Expected Build(...) or BuildFromLayout(...) with 8 args starting with OTTUIAtlasLayout. " +
                                $"Found type(s) in assemblies: {where}");
                 return false;
             }
@@ -611,14 +611,14 @@ namespace VRPhoneUI.Editor
             if (setupMethod == null) return;
 
             try { setupMethod.Invoke(null, new object[] { proxy }); }
-            catch (Exception e) { Debug.LogWarning($"[VRPhoneUIAtlasLayoutWindow] RunBehaviourSetupWithUndo threw: {e.InnerException ?? e}"); }
+            catch (Exception e) { Debug.LogWarning($"[OTTUIAtlasLayoutWindow] RunBehaviourSetupWithUndo threw: {e.InnerException ?? e}"); }
 
             // Final fallback: if the UdonBehaviour still isn't on the GO, add it directly so
             // the builder can at least wire button events (program source won't be set, but
             // UdonSharp will link it on next compile / Re-normalize).
             if (controller.gameObject.GetComponent(udonType) == null)
             {
-                Debug.LogWarning("[VRPhoneUIAtlasLayoutWindow] RunBehaviourSetupWithUndo did not produce a UdonBehaviour -- adding one directly. Press Re-normalize after UdonSharp compiles.");
+                Debug.LogWarning("[OTTUIAtlasLayoutWindow] RunBehaviourSetupWithUndo did not produce a UdonBehaviour -- adding one directly. Press Re-normalize after UdonSharp compiles.");
                 Undo.AddComponent(controller.gameObject, udonType);
             }
         }
@@ -656,14 +656,14 @@ namespace VRPhoneUI.Editor
         private RectInt dragStartRect;
 
         [MenuItem("OTT Labs/VRPhone/UI Layout Editor")]
-        public static VRPhoneUIAtlasLayoutWindow Open() => GetWindow<VRPhoneUIAtlasLayoutWindow>("VRPhone UI Editor");
+        public static OTTUIAtlasLayoutWindow Open() => GetWindow<OTTUIAtlasLayoutWindow>("VRPhone UI Editor");
 
-        public void SelectSceneRef(VRPhoneUICanvasBuilder sceneRef)
+        public void SelectSceneRef(OTTUICanvasBuilder sceneRef)
         {
             if (sceneRef == null) return;
             _builderPrefsLoaded = true; // prevent EnsureBuilderPrefsLoaded from overwriting
             _sceneRef = sceneRef;
-            var linked = sceneRef.atlasLayout as VRPhoneUIAtlasLayout;
+            var linked = sceneRef.atlasLayout as OTTUIAtlasLayout;
             if (linked != null)
                 layout = linked;
             activeTab = 0; // switch to Builder & Settings tab
@@ -700,10 +700,10 @@ namespace VRPhoneUI.Editor
 
         private void OnGUI()
         {
-            layout = (VRPhoneUIAtlasLayout)EditorGUILayout.ObjectField(
+            layout = (OTTUIAtlasLayout)EditorGUILayout.ObjectField(
                 "Layout Asset",
                 layout,
-                typeof(VRPhoneUIAtlasLayout),
+                typeof(OTTUIAtlasLayout),
                 false
             );
 
@@ -757,7 +757,7 @@ namespace VRPhoneUI.Editor
 
                 LoadBuilderPrefs();
 
-                bool isLayoutReadOnly = layout != null && VRPhoneUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout));
+                bool isLayoutReadOnly = layout != null && OTTUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout));
                 bool hasOutputFolder = layout != null && layout.outputFolder != null && !isLayoutReadOnly;
                 using (new EditorGUI.DisabledScope(!hasOutputFolder))
                 {
@@ -766,9 +766,9 @@ namespace VRPhoneUI.Editor
                     {
                         AssetDatabase.SaveAssetIfDirty(layout);
                         var outPath = AssetDatabase.GetAssetPath(layout.outputFolder);
-                        VRPhoneUIAtlasBaker.BakeScript(layout, outPath, bakeBaseName);
+                        OTTUIAtlasBaker.BakeScript(layout, outPath, bakeBaseName);
                         AttachControllerScript();
-                        VRPhoneUIAtlasBaker.BakeTexture(layout, outPath, bakeBaseName, out var png);
+                        OTTUIAtlasBaker.BakeTexture(layout, outPath, bakeBaseName, out var png);
                         if (png) layout.existingAtlasPreview = png;
                         if (CanBuildCanvas())
                             RunCanvasBuilder();
@@ -783,7 +783,7 @@ namespace VRPhoneUI.Editor
                     if (GUILayout.Button(new GUIContent("Bake Texture", bakeTexTooltip), EditorStyles.toolbarButton, GUILayout.Width(90)))
                     {
                         AssetDatabase.SaveAssetIfDirty(layout);
-                        VRPhoneUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
+                        OTTUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
                         if (png) layout.existingAtlasPreview = png;
                         Debug.Log($"Baked texture: {png}");
                     }
@@ -808,7 +808,7 @@ namespace VRPhoneUI.Editor
 
         private void FrameScreen()
         {
-            VRPhoneUIAtlasLayout.Frame frame = null;
+            OTTUIAtlasLayout.Frame frame = null;
             if (layout != null && layout.screens != null)
             {
                 int si = Mathf.Clamp(selectedScreenIndex, 0, layout.screens.Count - 1);
@@ -949,10 +949,10 @@ namespace VRPhoneUI.Editor
 
             using (var change = new EditorGUI.ChangeCheckScope())
             {
-                _sceneRef = (VRPhoneUICanvasBuilder)EditorGUILayout.ObjectField(
-                    new GUIContent("Screen Scene Ref", "VRPhoneUICanvasBuilder component on a scene object. Add one per screen."),
+                _sceneRef = (OTTUICanvasBuilder)EditorGUILayout.ObjectField(
+                    new GUIContent("Screen Scene Ref", "OTTUICanvasBuilder component on a scene object. Add one per screen."),
                     _sceneRef,
-                    typeof(VRPhoneUICanvasBuilder),
+                    typeof(OTTUICanvasBuilder),
                     true
                 );
                 if (change.changed)
@@ -974,7 +974,7 @@ namespace VRPhoneUI.Editor
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     EditorGUILayout.HelpBox(
-                        "No Screen Scene Ref selected. Attach a VRPhoneUICanvasBuilder component " +
+                        "No Screen Scene Ref selected. Attach a OTTUICanvasBuilder component " +
                         "(via Add Component -> OT&T Labs -> VRPhone -> Screen Scene Ref) to a scene object for each screen.",
                         MessageType.Warning
                     );
@@ -983,7 +983,7 @@ namespace VRPhoneUI.Editor
                         var go = Selection.activeGameObject;
                         if (go != null)
                         {
-                            _sceneRef = Undo.AddComponent<VRPhoneUICanvasBuilder>(go);
+                            _sceneRef = Undo.AddComponent<OTTUICanvasBuilder>(go);
                             if (_sceneRef != null)
                             {
                                 _sceneRef.atlasLayout = layout;
@@ -995,7 +995,7 @@ namespace VRPhoneUI.Editor
                         }
                         else
                         {
-                            Debug.LogWarning("[VRPhoneUIAtlasLayoutWindow] Select a GameObject in the Hierarchy first.");
+                            Debug.LogWarning("[OTTUIAtlasLayoutWindow] Select a GameObject in the Hierarchy first.");
                         }
                     }
                 }
@@ -1106,14 +1106,14 @@ namespace VRPhoneUI.Editor
             DrawSectionSeparator();
 
             // -- Atlas Checkout (read-only package warning) ----------------
-            if (layout != null && VRPhoneUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout)))
+            if (layout != null && OTTUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout)))
             {
                 EditorGUILayout.HelpBox(
                     "This atlas lives in a read-only package directory. Check it out to Assets/ before baking or editing output paths.",
                     MessageType.Warning);
                 if (GUILayout.Button("Checkout Atlas to Assets/"))
                 {
-                    var checkedOut = VRPhoneUIAtlasBaker.CheckoutAtlas(layout);
+                    var checkedOut = OTTUIAtlasBaker.CheckoutAtlas(layout);
                     if (checkedOut != null)
                     {
                         layout = checkedOut;
@@ -1154,7 +1154,7 @@ namespace VRPhoneUI.Editor
 
             EditorGUILayout.Space(6);
 
-            bool isReadOnly    = layout != null && VRPhoneUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout));
+            bool isReadOnly    = layout != null && OTTUIAtlasBaker.IsPackagesPath(AssetDatabase.GetAssetPath(layout));
             bool bakeBlocked   = (_doBakeScript || _doBakeTexture) && layout.outputFolder == null;
             bool canvasBlocked = _doBuildCanvas && !CanBuildCanvas();
             bool anyStep       = _doBakeScript || _doBakeTexture || _doBuildCanvas;
@@ -1168,13 +1168,13 @@ namespace VRPhoneUI.Editor
                         AssetDatabase.SaveAssetIfDirty(layout);
                         if (_doBakeScript)
                         {
-                            VRPhoneUIAtlasBaker.BakeScript(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName);
+                            OTTUIAtlasBaker.BakeScript(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName);
                             AttachControllerScript();
                             Debug.Log("Generated Udon script.");
                         }
                         if (_doBakeTexture)
                         {
-                            VRPhoneUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
+                            OTTUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
                             if (png) layout.existingAtlasPreview = png;
                             Debug.Log($"Baked texture: {png}");
                         }
@@ -1256,7 +1256,7 @@ namespace VRPhoneUI.Editor
         private void DrawScreensAndLayersUI()
         {
             if (layout.screens == null)
-                layout.screens = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Screen>();
+                layout.screens = new System.Collections.Generic.List<OTTUIAtlasLayout.Screen>();
 
             EditorGUILayout.LabelField("Screens", EditorStyles.boldLabel);
 
@@ -1265,19 +1265,19 @@ namespace VRPhoneUI.Editor
                 if (GUILayout.Button("Add Screen"))
                 {
                     Undo.RecordObject(layout, "Add Screen");
-                    layout.screens.Add(new VRPhoneUIAtlasLayout.Screen
+                    layout.screens.Add(new OTTUIAtlasLayout.Screen
                     {
                         name = $"Screen{layout.screens.Count + 1}",
-                        frames = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Frame>
+                        frames = new System.Collections.Generic.List<OTTUIAtlasLayout.Frame>
                         {
-                            new VRPhoneUIAtlasLayout.Frame
+                            new OTTUIAtlasLayout.Frame
                             {
                                 name = "Frame1",
                                 atlasRectPx = new RectInt(0, 0, 512, 512),
-                                layers = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Layer>()
+                                layers = new System.Collections.Generic.List<OTTUIAtlasLayout.Layer>()
                             }
                         },
-                        interactables = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Interactable>()
+                        interactables = new System.Collections.Generic.List<OTTUIAtlasLayout.Interactable>()
                     });
 
                     selectedScreenIndex = layout.screens.Count - 1;
@@ -1382,9 +1382,9 @@ namespace VRPhoneUI.Editor
             var screen = layout.screens[selectedScreenIndex];
             InitializeFrames(screen);
             if (screen.frames == null)
-                screen.frames = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Frame>();
+                screen.frames = new System.Collections.Generic.List<OTTUIAtlasLayout.Frame>();
             if (screen.interactables == null)
-                screen.interactables = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Interactable>();
+                screen.interactables = new System.Collections.Generic.List<OTTUIAtlasLayout.Interactable>();
 
             screen.name = EditorGUILayout.TextField("Name", screen.name);
             screen.enabled = EditorGUILayout.Toggle(new GUIContent("Enabled", "Disabled screens are excluded from atlas/script baking and the canvas build."), screen.enabled);
@@ -1459,7 +1459,7 @@ namespace VRPhoneUI.Editor
                 return;
             }
             if (frame.layers == null)
-                frame.layers = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Layer>();
+                frame.layers = new System.Collections.Generic.List<OTTUIAtlasLayout.Layer>();
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -1529,13 +1529,13 @@ namespace VRPhoneUI.Editor
                 {
                     int nextOrder = (frame.layers.Count == 0) ? 0 : frame.layers.Max(l => l?.order ?? 0) + 1;
                     Undo.RecordObject(layout, "Add Layer");
-                    frame.layers.Add(new VRPhoneUIAtlasLayout.Layer
+                    frame.layers.Add(new OTTUIAtlasLayout.Layer
                     {
                         name = $"Layer{frame.layers.Count + 1}",
                         order = nextOrder,
                         enabled = true,
                         locked = false,
-                        sourceType = VRPhoneUIAtlasLayout.Layer.LayerSourceType.Texture,
+                        sourceType = OTTUIAtlasLayout.Layer.LayerSourceType.Texture,
                         texture = null,
                         sprite = null,
                         textSource = null,
@@ -1557,7 +1557,7 @@ namespace VRPhoneUI.Editor
                         foreach (var l in frame.layers)
                             if (l != null && l.order >= insertOrder) l.order++;
                         Undo.RecordObject(layout, "Clone Layer");
-                        var clone = new VRPhoneUIAtlasLayout.Layer
+                        var clone = new OTTUIAtlasLayout.Layer
                         {
                             name        = srcLayer.name + " (Clone)",
                             order       = insertOrder,
@@ -1574,7 +1574,7 @@ namespace VRPhoneUI.Editor
                             useTintGradient       = srcLayer.useTintGradient,
                             tintGradient          = CopyGradient(srcLayer.tintGradient),
                             tintGradientDirection = srcLayer.tintGradientDirection,
-                            textSource  = new VRPhoneUIAtlasLayout.Layer.TextSource
+                            textSource  = new OTTUIAtlasLayout.Layer.TextSource
                             {
                                 text        = srcLayer.textSource.text,
                                 font        = srcLayer.textSource.font,
@@ -1628,7 +1628,7 @@ namespace VRPhoneUI.Editor
                                     var capturedFrame = targetFrame;
                                     menu.AddItem(label, false, () =>
                                     {
-                                        capturedFrame.layers ??= new List<VRPhoneUIAtlasLayout.Layer>();
+                                        capturedFrame.layers ??= new List<OTTUIAtlasLayout.Layer>();
                                         int nextOrder = capturedFrame.layers.Count == 0 ? 0 : capturedFrame.layers.Max(l => l?.order ?? 0) + 1;
                                         Undo.RecordObject(layout, "Clone Layer to Frame");
                                         capturedFrame.layers.Add(DeepCopyLayer(layerToClone, nextOrder));
@@ -1649,13 +1649,13 @@ namespace VRPhoneUI.Editor
                         if (obj is Texture2D tex)
                         {
                             int nextOrder = (frame.layers.Count == 0) ? 0 : frame.layers.Max(l => l?.order ?? 0) + 1;
-                            frame.layers.Add(new VRPhoneUIAtlasLayout.Layer
+                            frame.layers.Add(new OTTUIAtlasLayout.Layer
                             {
                                 name = tex.name,
                                 order = nextOrder,
                                 enabled = true,
                                 locked = false,
-                                sourceType = VRPhoneUIAtlasLayout.Layer.LayerSourceType.Texture,
+                                sourceType = OTTUIAtlasLayout.Layer.LayerSourceType.Texture,
                                 texture = tex,
                                 sprite = null,
                                 textSource = null,
@@ -1666,13 +1666,13 @@ namespace VRPhoneUI.Editor
                         {
                             int nextOrder = (frame.layers.Count == 0) ? 0 : frame.layers.Max(l => l?.order ?? 0) + 1;
                             var tr = spr.textureRect;
-                            frame.layers.Add(new VRPhoneUIAtlasLayout.Layer
+                            frame.layers.Add(new OTTUIAtlasLayout.Layer
                             {
                                 name = spr.name,
                                 order = nextOrder,
                                 enabled = true,
                                 locked = false,
-                                sourceType = VRPhoneUIAtlasLayout.Layer.LayerSourceType.Sprite,
+                                sourceType = OTTUIAtlasLayout.Layer.LayerSourceType.Sprite,
                                 texture = null,
                                 sprite = spr,
                                 textSource = null,
@@ -1789,22 +1789,22 @@ namespace VRPhoneUI.Editor
 
                         using (var cc = new EditorGUI.ChangeCheckScope())
                         {
-                            layer.sourceType = (VRPhoneUIAtlasLayout.Layer.LayerSourceType)EditorGUILayout.EnumPopup("Source Type", layer.sourceType);
+                            layer.sourceType = (OTTUIAtlasLayout.Layer.LayerSourceType)EditorGUILayout.EnumPopup("Source Type", layer.sourceType);
                             if (cc.changed)
                             {
                                 // Keep fields mutually exclusive to avoid confusion.
-                                if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Texture)
+                                if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Texture)
                                 {
                                     layer.sprite = null;
                                     // keep textSource as-is (harmless)
                                     // keep textSource/solidColor as-is (harmless)
                                 }
-                                else if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Sprite)
+                                else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite)
                                 {
                                      layer.texture = null;
                                     // keep textSource/solidColor as-is (harmless)
                                 }
-                                else if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.ColorFill)
+                                else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
                                 {
                                     layer.texture = null;
                                     layer.sprite = null;
@@ -1814,20 +1814,20 @@ namespace VRPhoneUI.Editor
                                 {
                                     layer.texture = null;
                                     layer.sprite = null;
-                                    if (layer.textSource == null) layer.textSource = new VRPhoneUIAtlasLayout.Layer.TextSource();
+                                    if (layer.textSource == null) layer.textSource = new OTTUIAtlasLayout.Layer.TextSource();
                                 }
 
                                 EditorUtility.SetDirty(layout);
                             }
                         }
 
-                        if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Texture)
+                        if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Texture)
                         {
                             layer.texture = (Texture2D)EditorGUILayout.ObjectField("Texture", layer.texture, typeof(Texture2D), false);
                             layer.useTintGradient = EditorGUILayout.Toggle(new GUIContent("Gradient Tint", "Use a gradient as the multiply tint instead of a flat color."), layer.useTintGradient);
                             if (layer.useTintGradient)
                             {
-                                layer.tintGradientDirection = (VRPhoneUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.tintGradientDirection);
+                                layer.tintGradientDirection = (OTTUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.tintGradientDirection);
                                 if (layer.tintGradient == null) layer.tintGradient = new Gradient();
                                 DrawTintGradientField(layout, layer);
                             }
@@ -1837,28 +1837,28 @@ namespace VRPhoneUI.Editor
                             }
                             layer.preserveAlpha = EditorGUILayout.Toggle(new GUIContent("Preserve Alpha", "Only paint over already-opaque pixels; the destination alpha is not modified."), layer.preserveAlpha);
                         }
-                        else if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.ColorFill)
+                        else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
                         {
-                            layer.colorFillMode = (VRPhoneUIAtlasLayout.Layer.ColorFillMode)EditorGUILayout.EnumPopup("Fill Mode", layer.colorFillMode);
-                            if (layer.colorFillMode == VRPhoneUIAtlasLayout.Layer.ColorFillMode.Solid)
+                            layer.colorFillMode = (OTTUIAtlasLayout.Layer.ColorFillMode)EditorGUILayout.EnumPopup("Fill Mode", layer.colorFillMode);
+                            if (layer.colorFillMode == OTTUIAtlasLayout.Layer.ColorFillMode.Solid)
                             {
                                 layer.solidColor = EditorGUILayout.ColorField("Color", layer.solidColor);
                             }
                             else
                             {
-                                layer.gradientDirection = (VRPhoneUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.gradientDirection);
+                                layer.gradientDirection = (OTTUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.gradientDirection);
                                 if (layer.colorFillGradient == null) layer.colorFillGradient = new Gradient();
                                 DrawCustomGradientField(layout, layer);
                             }
                             layer.preserveAlpha = EditorGUILayout.Toggle(new GUIContent("Preserve Alpha", "Only paint over already-opaque pixels; the destination alpha is not modified."), layer.preserveAlpha);
                         }
-                        else if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Sprite)
+                        else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite)
                         {
                             layer.sprite = (Sprite)EditorGUILayout.ObjectField("Sprite", layer.sprite, typeof(Sprite), false);
                             layer.useTintGradient = EditorGUILayout.Toggle(new GUIContent("Gradient Tint", "Use a gradient as the multiply tint instead of a flat color."), layer.useTintGradient);
                             if (layer.useTintGradient)
                             {
-                                layer.tintGradientDirection = (VRPhoneUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.tintGradientDirection);
+                                layer.tintGradientDirection = (OTTUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.tintGradientDirection);
                                 if (layer.tintGradient == null) layer.tintGradient = new Gradient();
                                 DrawTintGradientField(layout, layer);
                             }
@@ -1873,7 +1873,7 @@ namespace VRPhoneUI.Editor
                             EditorGUILayout.LabelField("Text", EditorStyles.boldLabel);
 
                             if (layer.textSource == null)
-                                layer.textSource = new VRPhoneUIAtlasLayout.Layer.TextSource();
+                                layer.textSource = new OTTUIAtlasLayout.Layer.TextSource();
 
                             var t = layer.textSource;
 
@@ -1895,7 +1895,7 @@ namespace VRPhoneUI.Editor
                             layer.useTintGradient = EditorGUILayout.Toggle(new GUIContent("Gradient Tint", "Apply a gradient over the baked text. When enabled, the Color field is ignored during bake."), layer.useTintGradient);
                             if (layer.useTintGradient)
                             {
-                                layer.tintGradientDirection = (VRPhoneUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.tintGradientDirection);
+                                layer.tintGradientDirection = (OTTUIAtlasLayout.Layer.GradientDirection)EditorGUILayout.EnumPopup("Direction", layer.tintGradientDirection);
                                 layer.tintGradient ??= new Gradient();
                                 DrawTintGradientField(layout, layer);
                             }
@@ -1906,8 +1906,8 @@ namespace VRPhoneUI.Editor
                             t.padding = EditorGUILayout.Vector2Field("Padding", t.padding);
                             layer.preserveAlpha = EditorGUILayout.Toggle(new GUIContent("Preserve Alpha", "Only paint over already-opaque pixels; the destination alpha is not modified."), layer.preserveAlpha);
                         }
-                        if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Texture ||
-                            layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Sprite)
+                        if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Texture ||
+                            layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite)
                         {
                             layer.clipToRect = EditorGUILayout.Toggle(new GUIContent("Clip To Rect", "When enabled, pixels outside Clip Rect are discarded during bake and preview."), layer.clipToRect);
                             if (layer.clipToRect)
@@ -1917,7 +1917,7 @@ namespace VRPhoneUI.Editor
                         layer.rectPx = DrawRectInt("Rect in Screen (px)", layer.rectPx);
 
                         layer.rotationDeg = EditorGUILayout.Slider("Rotation (deg)", layer.rotationDeg, -180f, 180f);
-                        if (layer.sourceType != VRPhoneUIAtlasLayout.Layer.LayerSourceType.ColorFill)
+                        if (layer.sourceType != OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
                         {
                             using (new EditorGUILayout.HorizontalScope())
                             {
@@ -1989,7 +1989,7 @@ namespace VRPhoneUI.Editor
                 }
 
                 if (screen.interactables == null)
-                    screen.interactables = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Interactable>();
+                    screen.interactables = new System.Collections.Generic.List<OTTUIAtlasLayout.Interactable>();
 
                 layout.snapToGrid = EditorGUILayout.ToggleLeft("Snap To Grid", layout.snapToGrid);
                 using (new EditorGUI.DisabledScope(!layout.snapToGrid))
@@ -2022,10 +2022,10 @@ namespace VRPhoneUI.Editor
                 {
                     if (GUILayout.Button("Add", GUILayout.Width(60)))
                     {
-                        var it = new VRPhoneUIAtlasLayout.Interactable
+                        var it = new OTTUIAtlasLayout.Interactable
                         {
                             name = $"Interactable{screen.interactables.Count + 1}",
-                            type = VRPhoneUIAtlasLayout.Interactable.InteractableType.Button,
+                            type = OTTUIAtlasLayout.Interactable.InteractableType.Button,
                             value = "",
                             enabled = true,
                             locked = false,
@@ -2049,7 +2049,7 @@ namespace VRPhoneUI.Editor
                     {
                         var srcIdx = Mathf.Clamp(selectedInteractableIndex, 0, screen.interactables.Count - 1);
                         var src = screen.interactables[srcIdx];
-                        var clone = new VRPhoneUIAtlasLayout.Interactable
+                        var clone = new OTTUIAtlasLayout.Interactable
                         {
                             name = src.name + " (Clone)",
                             type = src.type,
@@ -2143,7 +2143,7 @@ namespace VRPhoneUI.Editor
                                 // Type (keep options in sync when changed)
                                 using (var cc = new EditorGUI.ChangeCheckScope())
                                 {
-                                    it.type = (VRPhoneUIAtlasLayout.Interactable.InteractableType)EditorGUILayout.EnumPopup("Type", it.type);
+                                    it.type = (OTTUIAtlasLayout.Interactable.InteractableType)EditorGUILayout.EnumPopup("Type", it.type);
                                     if (cc.changed)
                                     {
                                         it.EnsureOptionsType();
@@ -2152,7 +2152,7 @@ namespace VRPhoneUI.Editor
                                 }
 
                                 // Only buttons use "value" in the base struct (as requested)
-                                if (it.type == VRPhoneUIAtlasLayout.Interactable.InteractableType.Button)
+                                if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Button)
                                 {
                                     it.value = EditorGUILayout.TextField("Value", it.value);
                                 }
@@ -2212,14 +2212,14 @@ namespace VRPhoneUI.Editor
             }
         }
 
-        private void DrawInteractableOptionsUI(VRPhoneUIAtlasLayout.Interactable it)
+        private void DrawInteractableOptionsUI(OTTUIAtlasLayout.Interactable it)
         {
             if (it == null) return;
 
             // Keep minimal and only show what applies to the type.
-            if (it.type == VRPhoneUIAtlasLayout.Interactable.InteractableType.InputField)
+            if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.InputField)
             {
-                var opt = it.options as VRPhoneUIAtlasLayout.TMPInputFieldOptions;
+                var opt = it.options as OTTUIAtlasLayout.TMPInputFieldOptions;
                 if (opt == null)
                 {
                     EditorGUILayout.HelpBox("InputField options missing or wrong type. Recreate by toggling Type.", MessageType.Warning);
@@ -2229,7 +2229,7 @@ namespace VRPhoneUI.Editor
                 EditorGUILayout.Space(6);
                 EditorGUILayout.LabelField("InputField Settings (TMP)", EditorStyles.boldLabel);
 
-                opt.triggers = (VRPhoneUIAtlasLayout.InputFieldTriggerFlags)EditorGUILayout.EnumFlagsField(
+                opt.triggers = (OTTUIAtlasLayout.InputFieldTriggerFlags)EditorGUILayout.EnumFlagsField(
                     new GUIContent("Triggers", "Which TMP_InputField events fire SendCustomEvent on the Udon script. Multiple may be selected."),
                     opt.triggers);
 
@@ -2250,9 +2250,9 @@ namespace VRPhoneUI.Editor
                 EditorGUILayout.Space(4);
                 DrawTMPTextStyle("Placeholder Style", opt.placeholderStyle);
             }
-            else if (it.type == VRPhoneUIAtlasLayout.Interactable.InteractableType.OutputField)
+            else if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.OutputField)
             {
-                var opt = it.options as VRPhoneUIAtlasLayout.TMPOutputFieldOptions;
+                var opt = it.options as OTTUIAtlasLayout.TMPOutputFieldOptions;
                 if (opt == null)
                 {
                     EditorGUILayout.HelpBox("OutputField options missing or wrong type. Recreate by toggling Type.", MessageType.Warning);
@@ -2262,7 +2262,7 @@ namespace VRPhoneUI.Editor
                 EditorGUILayout.Space(6);
                 EditorGUILayout.LabelField("OutputField Settings (TMP)", EditorStyles.boldLabel);
 
-                opt.triggers = (VRPhoneUIAtlasLayout.OutputFieldTriggerFlags)EditorGUILayout.EnumFlagsField(
+                opt.triggers = (OTTUIAtlasLayout.OutputFieldTriggerFlags)EditorGUILayout.EnumFlagsField(
                     new GUIContent("Triggers", "Which TMP_InputField events fire SendCustomEvent on the Udon script. None = no event binding."),
                     opt.triggers);
 
@@ -2280,10 +2280,10 @@ namespace VRPhoneUI.Editor
                 EditorGUILayout.Space(6);
                 DrawTMPTextStyle("Text Style", opt.textStyle);
             }
-            else if (it.type == VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollVertical ||
-                     it.type == VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal)
+            else if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical ||
+                     it.type == OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal)
             {
-                var opt = it.options as VRPhoneUIAtlasLayout.ScrollOptions;
+                var opt = it.options as OTTUIAtlasLayout.ScrollOptions;
                 if (opt == null)
                 {
                     EditorGUILayout.HelpBox("Scroll options missing or wrong type. Recreate by toggling Type.", MessageType.Warning);
@@ -2294,14 +2294,14 @@ namespace VRPhoneUI.Editor
                 EditorGUILayout.LabelField("Scroll Settings", EditorStyles.boldLabel);
 
                 // vertical is derived from type; keep it in sync but don't force extra changes elsewhere.
-                bool vertical = it.type == VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollVertical;
+                bool vertical = it.type == OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical;
                 opt.vertical = vertical;
 
                 opt.defaultValue01 = EditorGUILayout.Slider("Default Value (0-1)", opt.defaultValue01, 0f, 1f);
             }
         }
 
-        private void DrawTMPTextStyle(string label, VRPhoneUIAtlasLayout.TMPTextStyle style)
+        private void DrawTMPTextStyle(string label, OTTUIAtlasLayout.TMPTextStyle style)
         {
             if (style == null) return;
 
@@ -2359,15 +2359,15 @@ namespace VRPhoneUI.Editor
         }
 
 
-        private ScribanTemplate GetTypeDefaultTemplate(VRPhoneUIAtlasLayout.Interactable.InteractableType type)
+        private ScribanTemplate GetTypeDefaultTemplate(OTTUIAtlasLayout.Interactable.InteractableType type)
         {
             switch (type)
             {
-                case VRPhoneUIAtlasLayout.Interactable.InteractableType.Button:          return layout?.buttonScribanTemplate;
-                case VRPhoneUIAtlasLayout.Interactable.InteractableType.InputField:      return layout?.inputFieldScribanTemplate;
-                case VRPhoneUIAtlasLayout.Interactable.InteractableType.OutputField:     return layout?.outputFieldScribanTemplate;
-                case VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollVertical:  return layout?.scrollVerticalScribanTemplate;
-                case VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal:return layout?.scrollHorizontalScribanTemplate;
+                case OTTUIAtlasLayout.Interactable.InteractableType.Button:          return layout?.buttonScribanTemplate;
+                case OTTUIAtlasLayout.Interactable.InteractableType.InputField:      return layout?.inputFieldScribanTemplate;
+                case OTTUIAtlasLayout.Interactable.InteractableType.OutputField:     return layout?.outputFieldScribanTemplate;
+                case OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical:  return layout?.scrollVerticalScribanTemplate;
+                case OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal:return layout?.scrollHorizontalScribanTemplate;
                 default: return null;
             }
         }
@@ -2584,16 +2584,16 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return r;
         }
 
-        private static VRPhoneUIAtlasLayout.Screen CloneScreen(VRPhoneUIAtlasLayout.Screen src)
+        private static OTTUIAtlasLayout.Screen CloneScreen(OTTUIAtlasLayout.Screen src)
         {
             InitializeFrames(src);
 
-            var dst = new VRPhoneUIAtlasLayout.Screen
+            var dst = new OTTUIAtlasLayout.Screen
             {
                 name = src.name,
                 enabled = src.enabled,
-                frames = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Frame>(),
-                interactables = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Interactable>(),
+                frames = new System.Collections.Generic.List<OTTUIAtlasLayout.Frame>(),
+                interactables = new System.Collections.Generic.List<OTTUIAtlasLayout.Interactable>(),
             };
 
             if (src.frames != null)
@@ -2611,7 +2611,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 {
                     if (it == null) continue;
 
-                    var cloned = new VRPhoneUIAtlasLayout.Interactable
+                    var cloned = new OTTUIAtlasLayout.Interactable
                     {
                         name = it.name,
                         type = it.type,
@@ -2634,13 +2634,13 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return dst;
         }
 
-        private static VRPhoneUIAtlasLayout.InteractableOptions CloneInteractableOptions(VRPhoneUIAtlasLayout.InteractableOptions src)
+        private static OTTUIAtlasLayout.InteractableOptions CloneInteractableOptions(OTTUIAtlasLayout.InteractableOptions src)
         {
             if (src == null) return null;
             try
             {
                 var t = src.GetType();
-                var dst = Activator.CreateInstance(t) as VRPhoneUIAtlasLayout.InteractableOptions;
+                var dst = Activator.CreateInstance(t) as OTTUIAtlasLayout.InteractableOptions;
                 if (dst == null) return null;
 
                 var json = EditorJsonUtility.ToJson(src);
@@ -2653,14 +2653,14 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             }
         }
 
-        private static VRPhoneUIAtlasLayout.Frame CloneFrame(VRPhoneUIAtlasLayout.Frame src)
+        private static OTTUIAtlasLayout.Frame CloneFrame(OTTUIAtlasLayout.Frame src)
         {
-            var dst = new VRPhoneUIAtlasLayout.Frame
+            var dst = new OTTUIAtlasLayout.Frame
             {
                 name = src.name,
                 enabled = src.enabled,
                 atlasRectPx = src.atlasRectPx,
-                layers = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Layer>()
+                layers = new System.Collections.Generic.List<OTTUIAtlasLayout.Layer>()
             };
 
             if (src.layers != null)
@@ -2668,7 +2668,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 foreach (var l in src.layers)
                 {
                     if (l == null) continue;
-                                        dst.layers.Add(new VRPhoneUIAtlasLayout.Layer
+                                        dst.layers.Add(new OTTUIAtlasLayout.Layer
                     {
                         name = l.name,
                         order = l.order,
@@ -2685,7 +2685,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         useTintGradient       = l.useTintGradient,
                         tintGradient          = CopyGradient(l.tintGradient),
                         tintGradientDirection = l.tintGradientDirection,
-                        textSource = (l.textSource == null) ? null : new VRPhoneUIAtlasLayout.Layer.TextSource
+                        textSource = (l.textSource == null) ? null : new OTTUIAtlasLayout.Layer.TextSource
                         {
                             text = l.textSource.text,
                             font = l.textSource.font,
@@ -2715,7 +2715,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return dst;
         }
 
-        private static string MakeUniqueScreenName(VRPhoneUIAtlasLayout layout, string baseName)
+        private static string MakeUniqueScreenName(OTTUIAtlasLayout layout, string baseName)
         {
             if (layout == null || layout.screens == null) return baseName;
             if (string.IsNullOrWhiteSpace(baseName)) baseName = "Screen";
@@ -2733,18 +2733,18 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return $"{baseName}{Guid.NewGuid().ToString("N").Substring(0, 6)}";
         }
 
-        private static void InitializeFrames(VRPhoneUIAtlasLayout.Screen screen)
+        private static void InitializeFrames(OTTUIAtlasLayout.Screen screen)
         {
             if (screen == null) return;
 
             if (screen.frames == null)
-                screen.frames = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Frame>();
+                screen.frames = new System.Collections.Generic.List<OTTUIAtlasLayout.Frame>();
 
             if (screen.frames.Count > 0)
                 return;
         }
 
-        private static string MakeUniqueFrameName(VRPhoneUIAtlasLayout.Screen screen, string baseName)
+        private static string MakeUniqueFrameName(OTTUIAtlasLayout.Screen screen, string baseName)
         {
             if (screen == null || screen.frames == null) return baseName;
             if (string.IsNullOrWhiteSpace(baseName)) baseName = "Frame";
@@ -2762,7 +2762,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return $"{baseName}{Guid.NewGuid().ToString("N").Substring(0, 6)}";
         }
 
-        private static RectInt GetScreenAtlasBounds(VRPhoneUIAtlasLayout.Screen screen)
+        private static RectInt GetScreenAtlasBounds(OTTUIAtlasLayout.Screen screen)
         {
             InitializeFrames(screen);
             if (screen == null || screen.frames == null || screen.frames.Count == 0)
@@ -2789,7 +2789,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return new RectInt(minX, minY, Mathf.Max(1, maxX - minX), Mathf.Max(1, maxY - minY));
         }
 
-        private static void OffsetScreenFrames(VRPhoneUIAtlasLayout.Screen screen, int dx, int dy)
+        private static void OffsetScreenFrames(OTTUIAtlasLayout.Screen screen, int dx, int dy)
         {
             InitializeFrames(screen);
             if (screen?.frames == null) return;
@@ -2811,7 +2811,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
         /// (e.g. while placing multiple frames of a cloned screen sequentially).
         /// Returns false if no such region exists (atlas full or frame too large).
         /// </summary>
-        private static bool TryFindFreeAtlasRect(VRPhoneUIAtlasLayout layout, int w, int h, out RectInt found,
+        private static bool TryFindFreeAtlasRect(OTTUIAtlasLayout layout, int w, int h, out RectInt found,
                                                   List<RectInt> extraOccupied = null)
         {
             found = new RectInt(0, 0, w, h);
@@ -2880,7 +2880,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             var frame = screen.frames[selectedFrameIndex];
             if (frame == null) return;
             if (frame.layers == null)
-                frame.layers = new System.Collections.Generic.List<VRPhoneUIAtlasLayout.Layer>();
+                frame.layers = new System.Collections.Generic.List<OTTUIAtlasLayout.Layer>();
 
             int screenW = Mathf.Max(1, frame.atlasRectPx.width);
             int screenH = Mathf.Max(1, frame.atlasRectPx.height);
@@ -2989,8 +2989,8 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                     // Crop boundary = layer rect intersected with canvas (and clip rect if enabled).
                     Rect cropBounds = RectIntersect(r, screenRect);
                     if (layer.clipToRect &&
-                        (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Texture ||
-                         layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Sprite))
+                        (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Texture ||
+                         layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite))
                     {
                         Rect clipGUI = ScreenPxToGUI(screenRect, screenW, screenH, layer.clipRectPx);
                         cropBounds = RectIntersect(cropBounds, clipGUI);
@@ -3038,9 +3038,9 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                                 }
                                 GUI.color = prevColor;
                             }
-                            else if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.ColorFill)
+                            else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
                             {
-                                if (layer.colorFillMode == VRPhoneUIAtlasLayout.Layer.ColorFillMode.Gradient && layer.colorFillGradient != null)
+                                if (layer.colorFillMode == OTTUIAtlasLayout.Layer.ColorFillMode.Gradient && layer.colorFillGradient != null)
                                 {
                                     DrawGradientPreviewRect(tileRect, layer.colorFillGradient, layer.gradientDirection);
                                 }
@@ -3049,7 +3049,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                                     EditorGUI.DrawRect(tileRect, layer.solidColor);
                                 }
                             }
-                            else if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Text)
+                            else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Text)
                             {
                                 var ts = layer.textSource;
                                 bool useGradTint = layer.useTintGradient && layer.tintGradient != null;
@@ -3093,7 +3093,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                     Rect r = ScreenPxToGUI(screenRect, screenW, screenH, it.rectPx);
                     DrawRectOutlineGUI(r, new Color(0.2f, 0.7f, 1f, 0.7f), 2f);
 
-                    if (it.options is VRPhoneUIAtlasLayout.TMPInputFieldOptions inOpt)
+                    if (it.options is OTTUIAtlasLayout.TMPInputFieldOptions inOpt)
                     {
                         bool usePlaceholder = string.IsNullOrEmpty(inOpt.initialText) && !string.IsNullOrEmpty(inOpt.placeholderText);
                         string label = usePlaceholder ? inOpt.placeholderText : inOpt.initialText;
@@ -3101,7 +3101,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         if (!string.IsNullOrEmpty(label))
                             DrawInteractableTextPreview(r, label, ts, zoom);
                     }
-                    else if (it.options is VRPhoneUIAtlasLayout.TMPOutputFieldOptions outOpt && !string.IsNullOrEmpty(outOpt.initialText))
+                    else if (it.options is OTTUIAtlasLayout.TMPOutputFieldOptions outOpt && !string.IsNullOrEmpty(outOpt.initialText))
                     {
                         DrawInteractableTextPreview(r, outOpt.initialText, outOpt.textStyle, zoom);
                     }
@@ -3120,7 +3120,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             GUI.EndScrollView();
         }
 
-        private void DrawSelectionOutline(VRPhoneUIAtlasLayout.Screen screen, VRPhoneUIAtlasLayout.Frame frame, Rect screenRect, int screenW, int screenH)
+        private void DrawSelectionOutline(OTTUIAtlasLayout.Screen screen, OTTUIAtlasLayout.Frame frame, Rect screenRect, int screenW, int screenH)
         {
             Color fill = new Color(1f, 0.55f, 0f, 0.18f);
 
@@ -3146,7 +3146,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             }
         }
 
-        private static void DrawInteractableTextPreview(Rect r, string text, VRPhoneUIAtlasLayout.TMPTextStyle ts, float zoom)
+        private static void DrawInteractableTextPreview(Rect r, string text, OTTUIAtlasLayout.TMPTextStyle ts, float zoom)
         {
             int baseSize = ts.autoSize ? Mathf.Max(1, Mathf.RoundToInt(ts.fontSizeMax)) : Mathf.Max(1, Mathf.RoundToInt(ts.fontSize));
             var style = new GUIStyle(EditorStyles.label)
@@ -3180,21 +3180,21 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             EditorGUI.DrawRect(new Rect(r.xMax - thickness, r.yMin, thickness, r.height), color);
         }
 
-        private VRPhoneUIAtlasLayout.Layer GetSelectedLayer(VRPhoneUIAtlasLayout.Frame frame)
+        private OTTUIAtlasLayout.Layer GetSelectedLayer(OTTUIAtlasLayout.Frame frame)
         {
             if (frame == null || frame.layers == null) return null;
             if (selectedLayerIndex < 0 || selectedLayerIndex >= frame.layers.Count) return null;
             return frame.layers[selectedLayerIndex];
         }
 
-        private VRPhoneUIAtlasLayout.Interactable GetSelectedInteractable(VRPhoneUIAtlasLayout.Screen screen)
+        private OTTUIAtlasLayout.Interactable GetSelectedInteractable(OTTUIAtlasLayout.Screen screen)
         {
             if (screen == null || screen.interactables == null) return null;
             if (selectedInteractableIndex < 0 || selectedInteractableIndex >= screen.interactables.Count) return null;
             return screen.interactables[selectedInteractableIndex];
         }
 
-        private bool TryGetActiveScreenFrame(out VRPhoneUIAtlasLayout.Screen screen, out VRPhoneUIAtlasLayout.Frame frame)
+        private bool TryGetActiveScreenFrame(out OTTUIAtlasLayout.Screen screen, out OTTUIAtlasLayout.Frame frame)
         {
             screen = null;
             frame = null;
@@ -3216,7 +3216,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return frame != null;
         }
 
-        private void DrawAtlasMiniMapInline(VRPhoneUIAtlasLayout.Screen activeScreen, VRPhoneUIAtlasLayout.Frame activeFrame)
+        private void DrawAtlasMiniMapInline(OTTUIAtlasLayout.Screen activeScreen, OTTUIAtlasLayout.Frame activeFrame)
         {
             using (new EditorGUILayout.VerticalScope("box"))
             {
@@ -3253,7 +3253,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
 
         // Canvas drag: does NOT change selection. It only moves the currently selected item
         // if the click starts inside that item rect.
-        private void HandleCanvasDrag(int dragControlId, VRPhoneUIAtlasLayout.Screen screen, VRPhoneUIAtlasLayout.Frame frame, Rect screenDrawRect, int screenW, int screenH, Vector2 mouseContent)
+        private void HandleCanvasDrag(int dragControlId, OTTUIAtlasLayout.Screen screen, OTTUIAtlasLayout.Frame frame, Rect screenDrawRect, int screenW, int screenH, Vector2 mouseContent)
         {
             var e = Event.current;
 
@@ -3392,7 +3392,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
         }
 
 
-        private void DrawAtlasMiniMapContent(Rect contentRect, VRPhoneUIAtlasLayout.Screen activeScreen, VRPhoneUIAtlasLayout.Frame activeFrame)
+        private void DrawAtlasMiniMapContent(Rect contentRect, OTTUIAtlasLayout.Screen activeScreen, OTTUIAtlasLayout.Frame activeFrame)
         {
             if (layout == null) return;
             int aw = Mathf.Max(1, layout.atlasWidth);
@@ -3582,12 +3582,12 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return new Rect(x, yTop, w, h);
         }
 
-        private static Texture2D GetLayerPreviewTexture(VRPhoneUIAtlasLayout.Layer layer, out Rect? uvRect)
+        private static Texture2D GetLayerPreviewTexture(OTTUIAtlasLayout.Layer layer, out Rect? uvRect)
         {
             uvRect = null;
             if (layer == null) return null;
 
-            if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Sprite)
+            if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite)
             {
                 var spr = layer.sprite;
                 if (spr == null || spr.texture == null) return null;
@@ -3603,12 +3603,12 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 return tex;
             }
 
-            if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.Text)
+            if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Text)
             {
                 return null; // drawn as placeholder in canvas; rasterization happens in baker
             }
 
-            if (layer.sourceType == VRPhoneUIAtlasLayout.Layer.LayerSourceType.ColorFill)
+            if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
             {
                 return null; // drawn as EditorGUI.DrawRect / gradient slices in the preview
             }
@@ -3616,7 +3616,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return layer.texture;
         }
 
-        private void DrawCustomGradientField(VRPhoneUIAtlasLayout layout, VRPhoneUIAtlasLayout.Layer layer)
+        private void DrawCustomGradientField(OTTUIAtlasLayout layout, OTTUIAtlasLayout.Layer layer)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -3639,7 +3639,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             }
         }
 
-        private void DrawTintGradientField(VRPhoneUIAtlasLayout layout, VRPhoneUIAtlasLayout.Layer layer)
+        private void DrawTintGradientField(OTTUIAtlasLayout layout, OTTUIAtlasLayout.Layer layer)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -3670,9 +3670,9 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return dst;
         }
 
-        private static VRPhoneUIAtlasLayout.Layer DeepCopyLayer(VRPhoneUIAtlasLayout.Layer src, int order)
+        private static OTTUIAtlasLayout.Layer DeepCopyLayer(OTTUIAtlasLayout.Layer src, int order)
         {
-            return new VRPhoneUIAtlasLayout.Layer
+            return new OTTUIAtlasLayout.Layer
             {
                 name              = src.name + " (Clone)",
                 order             = order,
@@ -3689,7 +3689,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                 useTintGradient   = src.useTintGradient,
                 tintGradient      = CopyGradient(src.tintGradient),
                 tintGradientDirection = src.tintGradientDirection,
-                textSource = src.textSource == null ? null : new VRPhoneUIAtlasLayout.Layer.TextSource
+                textSource = src.textSource == null ? null : new OTTUIAtlasLayout.Layer.TextSource
                 {
                     text      = src.textSource.text,
                     font      = src.textSource.font,
@@ -3719,14 +3719,14 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
         private static readonly Dictionary<string, Texture2D> s_gradTintPreviewCache = new();
         private static readonly Dictionary<string, Texture2D> s_textPreviewCache = new();
 
-        private static string TextPreviewCacheKey(VRPhoneUIAtlasLayout.Layer.TextSource ts, int w, int h, bool white)
+        private static string TextPreviewCacheKey(OTTUIAtlasLayout.Layer.TextSource ts, int w, int h, bool white)
         {
             if (ts == null) return $"null:{w}:{h}:{white}";
             int fontId = ts.font != null ? ts.font.GetInstanceID() : 0;
             return $"{ts.text}|{fontId}|{(int)ts.fontStyle}|{ts.autoSize}|{ts.fontSize}|{ts.minSize}|{ts.maxSize}|{ColorUtility.ToHtmlStringRGBA(white ? Color.white : ts.color)}|{(int)ts.alignment}|{ts.wordWrap}|{ts.padding.x:F1},{ts.padding.y:F1}|{w}:{h}";
         }
 
-        private static Texture2D GetTextPreviewTexture(VRPhoneUIAtlasLayout.Layer layer, int renderW, int renderH)
+        private static Texture2D GetTextPreviewTexture(OTTUIAtlasLayout.Layer layer, int renderW, int renderH)
         {
             var ts = layer.textSource;
             if (ts == null) return null;
@@ -3740,16 +3740,16 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             int atlasH = Mathf.Max(1, layer.rectPx.height);
             float fontScale = Mathf.Min(renderW / (float)atlasW, renderH / (float)atlasH);
             var scaledTs = ScaleTextSource(ts, fontScale);
-            var tex = VRPhoneUIAtlasBaker.RenderTextTexture(scaledTs, renderW, renderH, white ? Color.white : null);
+            var tex = OTTUIAtlasBaker.RenderTextTexture(scaledTs, renderW, renderH, white ? Color.white : null);
             if (tex != null) tex.hideFlags = HideFlags.HideAndDontSave;
             s_textPreviewCache[key] = tex;
             return tex;
         }
 
-        private static VRPhoneUIAtlasLayout.Layer.TextSource ScaleTextSource(VRPhoneUIAtlasLayout.Layer.TextSource ts, float scale)
+        private static OTTUIAtlasLayout.Layer.TextSource ScaleTextSource(OTTUIAtlasLayout.Layer.TextSource ts, float scale)
         {
             if (Mathf.Approximately(scale, 1f)) return ts;
-            return new VRPhoneUIAtlasLayout.Layer.TextSource
+            return new OTTUIAtlasLayout.Layer.TextSource
             {
                 text      = ts.text,
                 font      = ts.font,
@@ -3765,7 +3765,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             };
         }
 
-        private static string GradientCacheKey(Gradient g, VRPhoneUIAtlasLayout.Layer.GradientDirection dir)
+        private static string GradientCacheKey(Gradient g, OTTUIAtlasLayout.Layer.GradientDirection dir)
         {
             var sb = new System.Text.StringBuilder();
             sb.Append((int)dir).Append(':').Append((int)g.mode);
@@ -3777,10 +3777,10 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return sb.ToString();
         }
 
-        private static Texture2D BuildGradientPreviewTex(Gradient g, VRPhoneUIAtlasLayout.Layer.GradientDirection dir)
+        private static Texture2D BuildGradientPreviewTex(Gradient g, OTTUIAtlasLayout.Layer.GradientDirection dir)
         {
-            bool horiz = dir == VRPhoneUIAtlasLayout.Layer.GradientDirection.Horizontal;
-            bool vert  = dir == VRPhoneUIAtlasLayout.Layer.GradientDirection.Vertical;
+            bool horiz = dir == OTTUIAtlasLayout.Layer.GradientDirection.Horizontal;
+            bool vert  = dir == OTTUIAtlasLayout.Layer.GradientDirection.Vertical;
             int w = horiz ? 256 : (vert ?   1 : 64);
             int h = horiz ?   1 : (vert ? 256 : 64);
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
@@ -3799,10 +3799,10 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                     float t;
                     switch (dir)
                     {
-                        case VRPhoneUIAtlasLayout.Layer.GradientDirection.Horizontal:   t = nx; break;
-                        case VRPhoneUIAtlasLayout.Layer.GradientDirection.Vertical:     t = ny; break;
-                        case VRPhoneUIAtlasLayout.Layer.GradientDirection.DiagonalTLBR: t = (nx + ny) * 0.5f; break;
-                        case VRPhoneUIAtlasLayout.Layer.GradientDirection.DiagonalBLTR: t = (nx + (1f - ny)) * 0.5f; break;
+                        case OTTUIAtlasLayout.Layer.GradientDirection.Horizontal:   t = nx; break;
+                        case OTTUIAtlasLayout.Layer.GradientDirection.Vertical:     t = ny; break;
+                        case OTTUIAtlasLayout.Layer.GradientDirection.DiagonalTLBR: t = (nx + ny) * 0.5f; break;
+                        case OTTUIAtlasLayout.Layer.GradientDirection.DiagonalBLTR: t = (nx + (1f - ny)) * 0.5f; break;
                         default: // Radial
                             float cx = nx - 0.5f, cy = ny - 0.5f;
                             t = Mathf.Clamp01(Mathf.Sqrt(cx * cx + cy * cy) * 2f);
@@ -3816,7 +3816,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             return tex;
         }
 
-        private static void DrawGradientPreviewRect(Rect r, Gradient gradient, VRPhoneUIAtlasLayout.Layer.GradientDirection direction)
+        private static void DrawGradientPreviewRect(Rect r, Gradient gradient, OTTUIAtlasLayout.Layer.GradientDirection direction)
         {
             var key = GradientCacheKey(gradient, direction);
             if (!s_gradTexCache.TryGetValue(key, out var tex) || tex == null)
@@ -3831,7 +3831,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
         // Applies the same multiply-blend and y-flip as the baker, so the preview matches the bake exactly.
         private static Texture2D GetGradientTintPreview(
             Texture2D src, Rect uv,
-            Gradient gradient, VRPhoneUIAtlasLayout.Layer.GradientDirection dir,
+            Gradient gradient, OTTUIAtlasLayout.Layer.GradientDirection dir,
             int maxPx = 128)
         {
             if (src == null || gradient == null) return null;
@@ -3896,10 +3896,10 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         float t;
                         switch (dir)
                         {
-                            case VRPhoneUIAtlasLayout.Layer.GradientDirection.Horizontal:   t = nx; break;
-                            case VRPhoneUIAtlasLayout.Layer.GradientDirection.Vertical:     t = ny; break;
-                            case VRPhoneUIAtlasLayout.Layer.GradientDirection.DiagonalTLBR: t = (nx + ny) * 0.5f; break;
-                            case VRPhoneUIAtlasLayout.Layer.GradientDirection.DiagonalBLTR: t = (nx + (1f - ny)) * 0.5f; break;
+                            case OTTUIAtlasLayout.Layer.GradientDirection.Horizontal:   t = nx; break;
+                            case OTTUIAtlasLayout.Layer.GradientDirection.Vertical:     t = ny; break;
+                            case OTTUIAtlasLayout.Layer.GradientDirection.DiagonalTLBR: t = (nx + ny) * 0.5f; break;
+                            case OTTUIAtlasLayout.Layer.GradientDirection.DiagonalBLTR: t = (nx + (1f - ny)) * 0.5f; break;
                             default: // Radial
                                 float cx = nx - 0.5f, cy = ny - 0.5f;
                                 t = Mathf.Clamp01(Mathf.Sqrt(cx * cx + cy * cy) * 2f);

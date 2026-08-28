@@ -2,12 +2,12 @@ using UnityEngine;
 
 /// <summary>
 /// Per-screen scene component. Attach one per phone screen in your scene.
-/// Links a VRPhoneUIAtlasLayout asset (assigned as a ScriptableObject) to
+/// Links a OTTUIAtlasLayout asset (assigned as a ScriptableObject) to
 /// its scene GameObjects and per-screen build settings.
 /// Stripped from player builds automatically (editor-only workflow).
 /// </summary>
 [AddComponentMenu("OTT Labs/VRPhone/VRPhone UI Scene Reference (Canvas Builder)")]
-public class VRPhoneUICanvasBuilder : MonoBehaviour
+public class OTTUICanvasBuilder : MonoBehaviour
 {
     [Header("MQTT Settings")]
     [Tooltip("UdonMQTT Manager component to link to the screen controller.")]
@@ -19,7 +19,7 @@ public class VRPhoneUICanvasBuilder : MonoBehaviour
     public string mqttTopicPrefix = "udonmqtt/vrphone";
 
     [Header("Layout")]
-    [Tooltip("Drag a VRPhoneUIAtlasLayout asset here.")]
+    [Tooltip("Drag a OTTUIAtlasLayout asset here.")]
     public ScriptableObject atlasLayout;
 
     [Header("Scene References")]

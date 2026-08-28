@@ -1,12 +1,12 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
-using VRPhoneUI;
+using OTTLabs.UIBuilder;
 
-namespace VRPhoneUI.Editor
+namespace OTTLabs.UIBuilder.Editor
 {
-    [CustomEditor(typeof(VRPhoneUIAtlasLayout))]
-    public class VRPhoneUIAtlasLayoutEditor : UnityEditor.Editor
+    [CustomEditor(typeof(OTTUIAtlasLayout))]
+    public class OTTUIAtlasLayoutEditor : UnityEditor.Editor
     {
         public override void OnInspectorGUI()
         {
@@ -20,13 +20,13 @@ namespace VRPhoneUI.Editor
 
             if (GUILayout.Button("Open Canvas Builder"))
             {
-                VRPhoneUIAtlasLayoutWindow.Open();
+                OTTUIAtlasLayoutWindow.Open();
             }
         }
     }
 
-    [CustomEditor(typeof(VRPhoneUICanvasBuilder))]
-    public class VRPhoneUICanvasBuilderEditor : UnityEditor.Editor
+    [CustomEditor(typeof(OTTUICanvasBuilder))]
+    public class OTTUICanvasBuilderEditor : UnityEditor.Editor
     {
         public override void OnInspectorGUI()
         {
@@ -34,14 +34,14 @@ namespace VRPhoneUI.Editor
 
             GUILayout.Space(10);
             EditorGUILayout.HelpBox(
-                "This component links a VRPhoneUIAtlasLayout asset to its scene objects.\n" +
+                "This component links a OTTUIAtlasLayout asset to its scene objects.\n" +
                 "One component per screen. Use the Canvas Builder window to build.",
                 MessageType.Info);
 
             if (GUILayout.Button("Open Canvas Builder", GUILayout.Height(28)))
             {
-                var window = VRPhoneUIAtlasLayoutWindow.Open();
-                window.SelectSceneRef((VRPhoneUICanvasBuilder)target);
+                var window = OTTUIAtlasLayoutWindow.Open();
+                window.SelectSceneRef((OTTUICanvasBuilder)target);
             }
         }
     }

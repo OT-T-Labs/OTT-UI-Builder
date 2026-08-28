@@ -1,9 +1,7 @@
 {
-    "name": "VRPhoneUI.Editor",
-    "rootNamespace": "VRPhoneUI.Editor",
+    "name": "OTTLabs.UIBuilder.Layout",
+    "rootNamespace": "OTTLabs.UIBuilder",
     "references": [
-        "VRPhoneUI.Runtime",
-        "VRPhoneUI.SceneComponents",
         "ScribanGen.Editor",
         "Unity.TextMeshPro"
     ],

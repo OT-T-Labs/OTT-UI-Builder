@@ -1,6 +1,6 @@
 {
-    "name": "VRPhoneUI.SceneComponents",
-    "rootNamespace": "VRPhoneUI",
+    "name": "OTTLabs.UIBuilder.SceneComponents",
+    "rootNamespace": "OTTLabs.UIBuilder",
     "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],

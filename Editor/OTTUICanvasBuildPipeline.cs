@@ -8,10 +8,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
-using VRPhoneUI;
+using OTTLabs.UIBuilder;
 using TMPro;
 
-internal static class VRPhoneUICanvasBuilder_Internal
+internal static class OTTUICanvasBuildPipeline
 {
     [Serializable] private class Root { public Screen[] screens; }
 
@@ -31,15 +31,15 @@ internal static class VRPhoneUICanvasBuilder_Internal
         public string type;
         public float nx, ny, nw, nh;
 
-        [NonSerialized] public VRPhoneUIAtlasLayout.Interactable layoutSource;
+        [NonSerialized] public OTTUIAtlasLayout.Interactable layoutSource;
     }
 
     /// <summary>
     /// Layout-typed overload used by the Atlas Layout Window.
-    /// This builds directly from the VRPhoneUIAtlasLayout asset (no JSON, no scene component required).
+    /// This builds directly from the OTTUIAtlasLayout asset (no JSON, no scene component required).
     /// </summary>
     public static bool Build(
-        VRPhoneUI.VRPhoneUIAtlasLayout layout,
+        OTTLabs.UIBuilder.OTTUIAtlasLayout layout,
         Renderer renderQuadRenderer,
         Transform canvasRoot,
         Component targetScreenController,
@@ -54,17 +54,17 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
             if ((UnityEngine.Object)layout == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] Layout is null.");
+                Debug.LogError("[OTTUICanvasBuilder] Layout is null.");
                 return false;
             }
             if ((UnityEngine.Object)renderQuadRenderer == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] renderQuadRenderer is null.");
+                Debug.LogError("[OTTUICanvasBuilder] renderQuadRenderer is null.");
                 return false;
             }
             if ((UnityEngine.Object)targetScreenController == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] targetScreenController is null.");
+                Debug.LogError("[OTTUICanvasBuilder] targetScreenController is null.");
                 return false;
             }
 
@@ -95,7 +95,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
             var root = BuildRootFromLayout(layout);
             if (root == null || root.screens == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] Failed to convert layout to builder root.");
+                Debug.LogError("[OTTUICanvasBuilder] Failed to convert layout to builder root.");
                 return false;
             }
 
@@ -103,7 +103,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
             var targetUdon = ResolveUdonBehaviourObject(targetScreenController, logVerbose, renderQuadRenderer);
             if ((UnityEngine.Object)targetUdon == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] Could not resolve VRC.Udon.UdonBehaviour on targetScreenController GameObject. Button clicks will not work in VRChat.", renderQuadRenderer);
+                Debug.LogError("[OTTUICanvasBuilder] Could not resolve VRC.Udon.UdonBehaviour on targetScreenController GameObject. Button clicks will not work in VRChat.", renderQuadRenderer);
                 return false;
             }
 
@@ -126,7 +126,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         }
     }
 
-    private static VRPhoneUIAtlasLayout TryGetLayoutFromBuilder(VRPhoneUICanvasBuilder b)
+    private static OTTUIAtlasLayout TryGetLayoutFromBuilder(OTTUICanvasBuilder b)
     {
         if (b == null) return null;
 
@@ -140,7 +140,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
         if (f != null)
         {
-            try { return f.GetValue(b) as VRPhoneUIAtlasLayout; } catch { }
+            try { return f.GetValue(b) as OTTUIAtlasLayout; } catch { }
         }
 
         var p =
@@ -150,13 +150,13 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
         if (p != null && p.CanRead && p.GetIndexParameters().Length == 0)
         {
-            try { return p.GetValue(b, null) as VRPhoneUIAtlasLayout; } catch { }
+            try { return p.GetValue(b, null) as OTTUIAtlasLayout; } catch { }
         }
 
         return null;
     }
 
-    public static bool Build(VRPhoneUICanvasBuilder b, bool logVerbose)
+    public static bool Build(OTTUICanvasBuilder b, bool logVerbose)
     {
         try
         {
@@ -165,18 +165,18 @@ internal static class VRPhoneUICanvasBuilder_Internal
             var layoutAsset = TryGetLayoutFromBuilder(b);
             if ((UnityEngine.Object)layoutAsset == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] Layout is null/unassigned. Assign the layout asset to the builder (field/property: layout/atlasLayout/uiLayout).", b);
+                Debug.LogError("[OTTUICanvasBuilder] Layout is null/unassigned. Assign the layout asset to the builder (field/property: layout/atlasLayout/uiLayout).", b);
                 return false;
             }
 
             if (b.renderQuadRenderer == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] renderQuadRenderer is null.", b);
+                Debug.LogError("[OTTUICanvasBuilder] renderQuadRenderer is null.", b);
                 return false;
             }
             if (b.targetScreenController == null)
             {
-                Debug.LogError("[VRPhoneUICanvasBuilder] targetScreenController is null.", b);
+                Debug.LogError("[OTTUICanvasBuilder] targetScreenController is null.", b);
                 return false;
             }
 
@@ -207,7 +207,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         if ((UnityEngine.Object)bindTarget == null)
         {
             if (logVerbose)
-                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Controller field not found: '{fieldName}' on {targetScreenController?.GetType().Name}", context);
+                Debug.LogWarning($"[OTTUICanvasBuilder] Controller field not found: '{fieldName}' on {targetScreenController?.GetType().Name}", context);
             return;
         }
 
@@ -219,14 +219,14 @@ internal static class VRPhoneUICanvasBuilder_Internal
             if (prop == null)
             {
                 if (logVerbose)
-                    Debug.LogWarning($"[VRPhoneUICanvasBuilder] Controller field not found: '{fieldName}' on {bindTarget.GetType().Name}", context);
+                    Debug.LogWarning($"[OTTUICanvasBuilder] Controller field not found: '{fieldName}' on {bindTarget.GetType().Name}", context);
                 return;
             }
 
             if (prop.propertyType != SerializedPropertyType.ObjectReference)
             {
                 if (logVerbose)
-                    Debug.LogWarning($"[VRPhoneUICanvasBuilder] Controller field '{fieldName}' on {bindTarget.GetType().Name} is not an ObjectReference (is {prop.propertyType}).", context);
+                    Debug.LogWarning($"[OTTUICanvasBuilder] Controller field '{fieldName}' on {bindTarget.GetType().Name} is not an ObjectReference (is {prop.propertyType}).", context);
                 return;
             }
 
@@ -309,7 +309,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
     // -------- Layout/Root based build helpers (used by Atlas Layout Window) --------
 
-    private static Root BuildRootFromLayout(VRPhoneUI.VRPhoneUIAtlasLayout layout)
+    private static Root BuildRootFromLayout(OTTLabs.UIBuilder.OTTUIAtlasLayout layout)
     {
         if (layout == null || layout.screens == null) return new Root { screens = Array.Empty<Screen>() };
 
@@ -321,10 +321,10 @@ internal static class VRPhoneUICanvasBuilder_Internal
             // Disabled screens (or screens without enabled frames) take no slot in the internal
             // Root, so _screenGroups/_screenFrameOffsets/_screenNames stay in lockstep with the
             // index fields the generated script declares. Same predicate as the script baker.
-            if (!VRPhoneUI.Editor.VRPhoneUIAtlasBaker.IsScreenBakeable(s))
+            if (!OTTLabs.UIBuilder.Editor.OTTUIAtlasBaker.IsScreenBakeable(s))
             {
                 if (s.enabled)
-                    Debug.LogWarning($"[VRPhoneUICanvasBuilder] Screen '{s.name}' has no enabled frames and is excluded from the canvas build.");
+                    Debug.LogWarning($"[OTTUICanvasBuilder] Screen '{s.name}' has no enabled frames and is excluded from the canvas build.");
                 continue;
             }
 
@@ -400,7 +400,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
     }
 
     private static bool BuildFromRoot(
-        VRPhoneUIAtlasLayout layout,
+        OTTUIAtlasLayout layout,
         Root root,
         Renderer renderQuadRenderer,
         Transform canvasRoot,
@@ -511,7 +511,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         {
             if (col.isTrigger) continue;
             if (logVerbose)
-                Debug.Log($"[VRPhoneUICanvasBuilder] Removed collider '{col.GetType().Name}' on render quad '{renderQuadRenderer.gameObject.name}' -- it would interfere with VRC_UIShape.", renderQuadRenderer.gameObject);
+                Debug.Log($"[OTTUICanvasBuilder] Removed collider '{col.GetType().Name}' on render quad '{renderQuadRenderer.gameObject.name}' -- it would interfere with VRC_UIShape.", renderQuadRenderer.gameObject);
             Undo.DestroyObjectImmediate(col);
         }
 
@@ -586,7 +586,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
                 float x = (cx - 0.5f) * canvasSizeUnits.x;
                 float y = (cy - 0.5f) * canvasSizeUnits.y;
 
-                if (string.Equals(it.type, VRPhoneUIAtlasLayout.Interactable.InteractableType.InputField.ToString(), StringComparison.Ordinal))
+                if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.InputField.ToString(), StringComparison.Ordinal))
                 {
                     Transform inT = GetOrCreateUIInputField(screenGroup, interactableName);
                     RectTransform rt = inT.GetComponent<RectTransform>();
@@ -619,15 +619,15 @@ internal static class VRPhoneUICanvasBuilder_Internal
                     UnityEditor.GameObjectUtility.RemoveMonoBehavioursWithMissingScript(inT.gameObject);
 
                     // Bind to all triggers selected in the layout options.
-                    var inputFlags = VRPhoneUIAtlasLayout.InputFieldTriggerFlags.OnEndEdit;
-                    if (it.layoutSource?.options is VRPhoneUIAtlasLayout.TMPInputFieldOptions inputOpts)
+                    var inputFlags = OTTUIAtlasLayout.InputFieldTriggerFlags.OnEndEdit;
+                    if (it.layoutSource?.options is OTTUIAtlasLayout.TMPInputFieldOptions inputOpts)
                         inputFlags = inputOpts.triggers;
                     BindTMPInputFieldTriggers(input, targetUdonBehaviour, eventName, InputFlagsToPropNames(inputFlags));
 
                     // Bind controller field: private TMP_InputField <eventName>_Field;
                     TryBindControllerField(targetScreenController, fieldName, input, logVerbose, renderQuadRenderer);
                 }
-                else if (string.Equals(it.type, VRPhoneUIAtlasLayout.Interactable.InteractableType.OutputField.ToString(), StringComparison.Ordinal))
+                else if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.OutputField.ToString(), StringComparison.Ordinal))
                 {
                     Transform outT = GetOrCreateUIOutputField(screenGroup, interactableName);
                     RectTransform rt = outT.GetComponent<RectTransform>();
@@ -669,8 +669,8 @@ internal static class VRPhoneUICanvasBuilder_Internal
                     UnityEditor.GameObjectUtility.RemoveMonoBehavioursWithMissingScript(outT.gameObject);
 
                     // Bind to all triggers selected in the layout options (None = no event binding).
-                    if (it.layoutSource?.options is VRPhoneUIAtlasLayout.TMPOutputFieldOptions outputOpts &&
-                        outputOpts.triggers != VRPhoneUIAtlasLayout.OutputFieldTriggerFlags.None)
+                    if (it.layoutSource?.options is OTTUIAtlasLayout.TMPOutputFieldOptions outputOpts &&
+                        outputOpts.triggers != OTTUIAtlasLayout.OutputFieldTriggerFlags.None)
                     {
                         BindTMPInputFieldTriggers(output, targetUdonBehaviour, eventName, OutputFlagsToPropNames(outputOpts.triggers));
                     }
@@ -678,10 +678,10 @@ internal static class VRPhoneUICanvasBuilder_Internal
                     // Bind controller field: private TMP_InputField <eventName>_Field;
                     TryBindControllerField(targetScreenController, fieldName, output, logVerbose, renderQuadRenderer);
                 }
-                else if (string.Equals(it.type, VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollVertical.ToString(), StringComparison.Ordinal) ||
-                         string.Equals(it.type, VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal.ToString(), StringComparison.Ordinal))
+                else if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical.ToString(), StringComparison.Ordinal) ||
+                         string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal.ToString(), StringComparison.Ordinal))
                 {
-                    bool horizontal = string.Equals(it.type, VRPhoneUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal.ToString(), StringComparison.Ordinal);
+                    bool horizontal = string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal.ToString(), StringComparison.Ordinal);
 
                     Transform scT = GetOrCreateUIScrollbar(screenGroup, interactableName);
                     RectTransform rt = scT.GetComponent<RectTransform>();
@@ -702,7 +702,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
                     if (sb == null) sb = Undo.AddComponent<Scrollbar>(scT.gameObject);
                     sb.direction = horizontal ? Scrollbar.Direction.LeftToRight : Scrollbar.Direction.BottomToTop;
 
-                    if (it.layoutSource?.options is VRPhoneUIAtlasLayout.ScrollOptions scrollOpts)
+                    if (it.layoutSource?.options is OTTUIAtlasLayout.ScrollOptions scrollOpts)
                         sb.value = Mathf.Clamp01(scrollOpts.defaultValue01);
 
                     var sbNav = sb.navigation;
@@ -775,7 +775,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         if ((UnityEngine.Object)bindTarget == null)
         {
             if (logVerbose)
-                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Controller field not found: '{fieldName}' on {targetScreenController?.GetType().Name}", context);
+                Debug.LogWarning($"[OTTUICanvasBuilder] Controller field not found: '{fieldName}' on {targetScreenController?.GetType().Name}", context);
             return;
         }
 
@@ -787,14 +787,14 @@ internal static class VRPhoneUICanvasBuilder_Internal
             if (prop == null)
             {
                 if (logVerbose)
-                    Debug.LogWarning($"[VRPhoneUICanvasBuilder] Controller field not found: '{fieldName}' on {bindTarget.GetType().Name}", context);
+                    Debug.LogWarning($"[OTTUICanvasBuilder] Controller field not found: '{fieldName}' on {bindTarget.GetType().Name}", context);
                 return;
             }
 
             if (!prop.isArray)
             {
                 if (logVerbose)
-                    Debug.LogWarning($"[VRPhoneUICanvasBuilder] Controller field '{fieldName}' on {bindTarget.GetType().Name} is not an array.", context);
+                    Debug.LogWarning($"[OTTUICanvasBuilder] Controller field '{fieldName}' on {bindTarget.GetType().Name} is not an array.", context);
                 return;
             }
 
@@ -806,7 +806,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
             EditorUtility.SetDirty(bindTarget);
 
             if (logVerbose)
-                Debug.Log($"[VRPhoneUICanvasBuilder] Bound {values.Length} screen groups to '{fieldName}'", context);
+                Debug.Log($"[OTTUICanvasBuilder] Bound {values.Length} screen groups to '{fieldName}'", context);
         }
         catch (Exception ex)
         {
@@ -816,7 +816,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
     // -------------------- Baked atlas data binding --------------------
 
-    private static void BindBakedAtlasData(VRPhoneUIAtlasLayout layout, Root root, Component targetScreenController, bool logVerbose, UnityEngine.Object context)
+    private static void BindBakedAtlasData(OTTUIAtlasLayout layout, Root root, Component targetScreenController, bool logVerbose, UnityEngine.Object context)
     {
         if (root?.screens == null) return;
 
@@ -846,7 +846,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         ResolveAndBindNamedIndices(layout, root, targetScreenController, logVerbose, context);
     }
 
-    private static void ResolveAndBindNamedIndices(VRPhoneUIAtlasLayout layout, Root root, Component targetScreenController, bool logVerbose, UnityEngine.Object context)
+    private static void ResolveAndBindNamedIndices(OTTUIAtlasLayout layout, Root root, Component targetScreenController, bool logVerbose, UnityEngine.Object context)
     {
         if (layout?.screens == null) return;
 
@@ -863,7 +863,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
             string screenFieldName = DeriveFieldName(screen.fieldName, screen.name) + "ScreenIndex";
 
-            if (!VRPhoneUI.Editor.VRPhoneUIAtlasBaker.IsScreenBakeable(screen))
+            if (!OTTLabs.UIBuilder.Editor.OTTUIAtlasBaker.IsScreenBakeable(screen))
             {
                 TryBindControllerFieldInt(targetScreenController, screenFieldName, -1, logVerbose, context);
                 if (screen.frames != null)
@@ -896,7 +896,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         }
 
         if (logVerbose)
-            Debug.Log($"[VRPhoneUICanvasBuilder] Bound screen/frame indices for {layout.screens.Count} screens via field name convention.", context);
+            Debug.Log($"[OTTUICanvasBuilder] Bound screen/frame indices for {layout.screens.Count} screens via field name convention.", context);
     }
 
     private static string DeriveFieldName(string fieldNameOverride, string name)
@@ -959,7 +959,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         Component bindTarget = FindBestBindingTarget(targetScreenController, fieldName);
         if ((UnityEngine.Object)bindTarget == null)
         {
-            if (logVerbose) Debug.LogWarning($"[VRPhoneUICanvasBuilder] Field not found: '{fieldName}'", context);
+            if (logVerbose) Debug.LogWarning($"[OTTUICanvasBuilder] Field not found: '{fieldName}'", context);
             return;
         }
         try
@@ -979,7 +979,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         Component bindTarget = FindBestBindingTarget(targetScreenController, fieldName);
         if ((UnityEngine.Object)bindTarget == null)
         {
-            if (logVerbose) Debug.LogWarning($"[VRPhoneUICanvasBuilder] Field not found: '{fieldName}'", context);
+            if (logVerbose) Debug.LogWarning($"[OTTUICanvasBuilder] Field not found: '{fieldName}'", context);
             return;
         }
         try
@@ -1001,7 +1001,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         Component bindTarget = FindBestBindingTarget(targetScreenController, fieldName);
         if ((UnityEngine.Object)bindTarget == null)
         {
-            if (logVerbose) Debug.LogWarning($"[VRPhoneUICanvasBuilder] Field not found: '{fieldName}'", context);
+            if (logVerbose) Debug.LogWarning($"[OTTUICanvasBuilder] Field not found: '{fieldName}'", context);
             return;
         }
         try
@@ -1023,7 +1023,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         Component bindTarget = FindBestBindingTarget(targetScreenController, fieldName);
         if ((UnityEngine.Object)bindTarget == null)
         {
-            if (logVerbose) Debug.LogWarning($"[VRPhoneUICanvasBuilder] Field not found: '{fieldName}'", context);
+            if (logVerbose) Debug.LogWarning($"[OTTUICanvasBuilder] Field not found: '{fieldName}'", context);
             return;
         }
         try
@@ -1068,7 +1068,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         return false;
     }
 
-    private static void ApplyTmpSettingsFromLayoutInteractable(VRPhoneUIAtlasLayout.Interactable src, TMP_InputField field, bool logVerbose)
+    private static void ApplyTmpSettingsFromLayoutInteractable(OTTUIAtlasLayout.Interactable src, TMP_InputField field, bool logVerbose)
     {
         if (src == null || field == null) return;
 
@@ -1081,7 +1081,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         {
             // --- Text style (applied directly to the text component, NOT via ApplyTmpSettingsToHierarchy
             //     which would receive the parent options object and fail to find nested fields) ---
-            if (TryGetSetting(settings, "textStyle", out object textStyleObj) && textStyleObj is VRPhoneUIAtlasLayout.TMPTextStyle textStyle)
+            if (TryGetSetting(settings, "textStyle", out object textStyleObj) && textStyleObj is OTTUIAtlasLayout.TMPTextStyle textStyle)
             {
                 if (field.textComponent != null)
                     ApplyTmpTextSettings(textStyle, field.textComponent, logVerbose);
@@ -1111,7 +1111,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
             if (ph != null)
             {
                 // Apply placeholder style (font, color, size, alignment, etc.).
-                if (TryGetSetting(settings, "placeholderStyle", out object phStyleObj) && phStyleObj is VRPhoneUIAtlasLayout.TMPTextStyle placeholderStyle)
+                if (TryGetSetting(settings, "placeholderStyle", out object phStyleObj) && phStyleObj is OTTUIAtlasLayout.TMPTextStyle placeholderStyle)
                     ApplyTmpTextSettings(placeholderStyle, ph, logVerbose);
 
                 // Apply placeholder text if set.
@@ -1123,7 +1123,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
                     ph.enabled = true;
 
                     if (logVerbose)
-                        Debug.Log($"[VRPhoneUICanvasBuilder] Placeholder text set to '{placeholderText}' on '{field.name}'", field);
+                        Debug.Log($"[OTTUICanvasBuilder] Placeholder text set to '{placeholderText}' on '{field.name}'", field);
                 }
 
                 ph.ForceMeshUpdate(true, true);
@@ -1163,7 +1163,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         if (logVerbose)
         {
             var fName = field.fontAsset != null ? field.fontAsset.name : "(null)";
-            Debug.Log($"[VRPhoneUICanvasBuilder] Applied TMP settings from layout on '{field.name}'. font='{fName}', pointSize={field.pointSize}", field);
+            Debug.Log($"[OTTUICanvasBuilder] Applied TMP settings from layout on '{field.name}'. font='{fName}', pointSize={field.pointSize}", field);
         }
     }
 
@@ -1236,7 +1236,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         return false;
     }
 
-    private static object TryGetTmpSettingsObject(VRPhoneUIAtlasLayout.Interactable src)
+    private static object TryGetTmpSettingsObject(OTTUIAtlasLayout.Interactable src)
     {
         if (src == null) return null;
 
@@ -1641,7 +1641,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         if (udonType == null)
         {
             if (logVerbose)
-                Debug.LogWarning("[VRPhoneUICanvasBuilder] Could not resolve type VRC.Udon.UdonBehaviour. Button events may be stripped by VRChat.", context);
+                Debug.LogWarning("[OTTUICanvasBuilder] Could not resolve type VRC.Udon.UdonBehaviour. Button events may be stripped by VRChat.", context);
             return null;
         }
 
@@ -1661,7 +1661,7 @@ internal static class VRPhoneUICanvasBuilder_Internal
         }
 
         if ((UnityEngine.Object)udon == null && logVerbose)
-            Debug.LogWarning("[VRPhoneUICanvasBuilder] targetScreenController GameObject has no UdonBehaviour component. OnClick cannot be wired to SendCustomEvent.", context);
+            Debug.LogWarning("[OTTUICanvasBuilder] targetScreenController GameObject has no UdonBehaviour component. OnClick cannot be wired to SendCustomEvent.", context);
 
         return udon;
     }
@@ -1740,14 +1740,14 @@ internal static class VRPhoneUICanvasBuilder_Internal
         if (t == null)
         {
             if (logVerbose)
-                Debug.LogWarning("[VRPhoneUICanvasBuilder] VRC_UIShape type not found. Add it manually if raycasting fails in VRChat.", go);
+                Debug.LogWarning("[OTTUICanvasBuilder] VRC_UIShape type not found. Add it manually if raycasting fails in VRChat.", go);
             return;
         }
 
         if (go.GetComponent(t) == null)
         {
             Undo.AddComponent(go, t);
-            if (logVerbose) Debug.Log("[VRPhoneUICanvasBuilder] Added VRC_UIShape.", go);
+            if (logVerbose) Debug.Log("[OTTUICanvasBuilder] Added VRC_UIShape.", go);
         }
     }
 
@@ -1872,12 +1872,12 @@ internal static class VRPhoneUICanvasBuilder_Internal
         if (button == null) return;
         if ((UnityEngine.Object)targetUdonBehaviour == null)
         {
-            Debug.LogError("[VRPhoneUICanvasBuilder] targetScreenController is null/destroyed.", button);
+            Debug.LogError("[OTTUICanvasBuilder] targetScreenController is null/destroyed.", button);
             return;
         }
         if (string.IsNullOrWhiteSpace(eventName))
         {
-            Debug.LogError("[VRPhoneUICanvasBuilder] eventName is empty; cannot wire OnClick.", button);
+            Debug.LogError("[OTTUICanvasBuilder] eventName is empty; cannot wire OnClick.", button);
             return;
         }
 
@@ -1885,14 +1885,14 @@ internal static class VRPhoneUICanvasBuilder_Internal
         var onClickProp = so.FindProperty("m_OnClick");
         if (onClickProp == null)
         {
-            Debug.LogError("[VRPhoneUICanvasBuilder] Could not find Button.m_OnClick serialized property.", button);
+            Debug.LogError("[OTTUICanvasBuilder] Could not find Button.m_OnClick serialized property.", button);
             return;
         }
 
         var calls = onClickProp.FindPropertyRelative("m_PersistentCalls.m_Calls");
         if (calls == null)
         {
-            Debug.LogError("[VRPhoneUICanvasBuilder] Could not find persistent calls array on Button.m_OnClick.", button);
+            Debug.LogError("[OTTUICanvasBuilder] Could not find persistent calls array on Button.m_OnClick.", button);
             return;
         }
 
@@ -1913,21 +1913,21 @@ internal static class VRPhoneUICanvasBuilder_Internal
 
     private static readonly string[] s_AllTMPTriggerProps = { "m_OnEndEdit", "m_OnSelect", "m_OnDeselect", "m_OnValueChanged" };
 
-    private static string[] InputFlagsToPropNames(VRPhoneUIAtlasLayout.InputFieldTriggerFlags flags)
+    private static string[] InputFlagsToPropNames(OTTUIAtlasLayout.InputFieldTriggerFlags flags)
     {
         var result = new System.Collections.Generic.List<string>();
-        if ((flags & VRPhoneUIAtlasLayout.InputFieldTriggerFlags.OnEndEdit)      != 0) result.Add("m_OnEndEdit");
-        if ((flags & VRPhoneUIAtlasLayout.InputFieldTriggerFlags.OnSelect)       != 0) result.Add("m_OnSelect");
-        if ((flags & VRPhoneUIAtlasLayout.InputFieldTriggerFlags.OnDeselect)     != 0) result.Add("m_OnDeselect");
-        if ((flags & VRPhoneUIAtlasLayout.InputFieldTriggerFlags.OnValueChanged) != 0) result.Add("m_OnValueChanged");
+        if ((flags & OTTUIAtlasLayout.InputFieldTriggerFlags.OnEndEdit)      != 0) result.Add("m_OnEndEdit");
+        if ((flags & OTTUIAtlasLayout.InputFieldTriggerFlags.OnSelect)       != 0) result.Add("m_OnSelect");
+        if ((flags & OTTUIAtlasLayout.InputFieldTriggerFlags.OnDeselect)     != 0) result.Add("m_OnDeselect");
+        if ((flags & OTTUIAtlasLayout.InputFieldTriggerFlags.OnValueChanged) != 0) result.Add("m_OnValueChanged");
         return result.ToArray();
     }
 
-    private static string[] OutputFlagsToPropNames(VRPhoneUIAtlasLayout.OutputFieldTriggerFlags flags)
+    private static string[] OutputFlagsToPropNames(OTTUIAtlasLayout.OutputFieldTriggerFlags flags)
     {
         var result = new System.Collections.Generic.List<string>();
-        if ((flags & VRPhoneUIAtlasLayout.OutputFieldTriggerFlags.OnSelect)   != 0) result.Add("m_OnSelect");
-        if ((flags & VRPhoneUIAtlasLayout.OutputFieldTriggerFlags.OnDeselect) != 0) result.Add("m_OnDeselect");
+        if ((flags & OTTUIAtlasLayout.OutputFieldTriggerFlags.OnSelect)   != 0) result.Add("m_OnSelect");
+        if ((flags & OTTUIAtlasLayout.OutputFieldTriggerFlags.OnDeselect) != 0) result.Add("m_OnDeselect");
         return result.ToArray();
     }
 
@@ -1936,12 +1936,12 @@ internal static class VRPhoneUICanvasBuilder_Internal
         if (input == null) return;
         if ((UnityEngine.Object)targetUdonBehaviour == null)
         {
-            Debug.LogError("[VRPhoneUICanvasBuilder] targetScreenController is null/destroyed.", input);
+            Debug.LogError("[OTTUICanvasBuilder] targetScreenController is null/destroyed.", input);
             return;
         }
         if (string.IsNullOrWhiteSpace(eventName))
         {
-            Debug.LogError("[VRPhoneUICanvasBuilder] eventName is empty; cannot wire triggers.", input);
+            Debug.LogError("[OTTUICanvasBuilder] eventName is empty; cannot wire triggers.", input);
             return;
         }
 
@@ -1960,13 +1960,13 @@ internal static class VRPhoneUICanvasBuilder_Internal
             var triggerProp = so.FindProperty(propName);
             if (triggerProp == null)
             {
-                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Could not find TMP_InputField serialized property '{propName}' -- skipping.", input);
+                Debug.LogWarning($"[OTTUICanvasBuilder] Could not find TMP_InputField serialized property '{propName}' -- skipping.", input);
                 continue;
             }
             var calls = triggerProp.FindPropertyRelative("m_PersistentCalls.m_Calls");
             if (calls == null)
             {
-                Debug.LogWarning($"[VRPhoneUICanvasBuilder] Could not find persistent calls array on '{propName}' -- skipping.", input);
+                Debug.LogWarning($"[OTTUICanvasBuilder] Could not find persistent calls array on '{propName}' -- skipping.", input);
                 continue;
             }
             calls.InsertArrayElementAtIndex(0);

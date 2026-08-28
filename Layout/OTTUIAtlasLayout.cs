@@ -5,10 +5,10 @@ using UnityEditor;
 using TMPro;
 
 using ScribanGen;
-namespace VRPhoneUI
+namespace OTTLabs.UIBuilder
 {
-    [CreateAssetMenu(menuName = "OTT Labs/UdonMQTT/VR Phone UI/Atlas Layout", fileName = "VRPhoneUIAtlasLayout")]
-    public class VRPhoneUIAtlasLayout : ScriptableObject
+    [CreateAssetMenu(menuName = "OTT Labs/UdonMQTT/VR Phone UI/Atlas Layout", fileName = "OTTUIAtlasLayout")]
+    public class OTTUIAtlasLayout : ScriptableObject
     {
         [Tooltip("GUID of the packaged layout this asset was checked out from. Set automatically by Atlas Checkout; lets the tooling reuse an existing checkout instead of creating duplicates.")]
         [HideInInspector] public string sourceLayoutGuid = "";

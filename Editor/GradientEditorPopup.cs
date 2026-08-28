@@ -4,7 +4,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
-namespace VRPhoneUI.Editor
+namespace OTTLabs.UIBuilder.Editor
 {
     // -- Unity internal preset-library bridge ---------------------------------
     // Diagnostics revealed:
