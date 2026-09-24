@@ -1161,8 +1161,17 @@ namespace OTTLabs.UIBuilder.Editor
             }
 
             // Refresh visuals.
-            if (field.placeholder is TMP_Text phText) phText.ForceMeshUpdate(true, true);
-            if (field.textComponent != null) field.textComponent.ForceMeshUpdate(true, true);
+            // TMP throws inside its fallback-glyph lookup when a font/material chain is broken; report the
+            // field and keep building instead of aborting with a half-built canvas.
+            try
+            {
+                if (field.placeholder is TMP_Text phText) phText.ForceMeshUpdate(true, true);
+                if (field.textComponent != null) field.textComponent.ForceMeshUpdate(true, true);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[OTTUICanvasBuildPipeline] TMP mesh update failed on '{field.name}': {ex.Message}");
+            }
             field.ForceLabelUpdate();
 
             EditorUtility.SetDirty(field);
@@ -1275,6 +1284,10 @@ namespace OTTLabs.UIBuilder.Editor
             // PATCH: use *more names* and handle common "m_*" / backing-field layouts.
             TryCopyObjectAny(settings, text, "fontAsset", "m_fontAsset", "m_FontAsset", "<fontAsset>k__BackingField", "font", "m_font");
             TryCopyObjectAny(settings, text, "materialPreset", "fontMaterial", "m_fontMaterial", "m_FontMaterial");
+            // No material preset: make sure the component carries the font asset's own material, a freshly
+            // created TMP text otherwise has no current material and throws on fallback glyphs.
+            if (text.font != null && text.fontSharedMaterial == null && text.font.material != null)
+                text.fontSharedMaterial = text.font.material;
             TryCopyEnumAny(settings, text, "fontStyle", "m_fontStyle", "m_FontStyle");
             TryCopyFloatAny(settings, text, "fontSize", "m_fontSize", "m_FontSize", "<fontSize>k__BackingField", "pointSize", "m_pointSize", "m_PointSize");
             TryCopyBoolAny(settings, text, "autoSize", "enableAutoSizing", "m_enableAutoSizing", "m_AutoSize");

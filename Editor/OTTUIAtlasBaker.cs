@@ -2347,101 +2347,141 @@ namespace OTTLabs.UIBuilder.Editor
 			}
 		}
 
+        internal const string TextHelperPrefix = "OTTUI_TMPText";
+        private static double _lastStaleSweep = -10.0;
+
+        /// <summary>
+        /// Destroys text-render helpers (camera, canvas, text) left behind when an earlier
+        /// <see cref="RenderTextTexture"/> call threw. They carry HideAndDontSave and belong to no
+        /// scene, so they never show in the hierarchy but keep rendering giant text in the Scene view.
+        /// Cheap enough to run before every text render; throttled to once per second.
+        /// </summary>
+        internal static int DestroyStaleTextHelpers(bool force = false)
+        {
+            double now = EditorApplication.timeSinceStartup;
+            if (!force && now - _lastStaleSweep < 1.0) return 0;
+            _lastStaleSweep = now;
+            int removed = 0;
+            foreach (var go in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (go == null || EditorUtility.IsPersistent(go)) continue;
+                if (go.transform.parent != null) continue;
+                if (!go.name.StartsWith(TextHelperPrefix, System.StringComparison.Ordinal)) continue;
+                if ((go.hideFlags & HideFlags.DontSave) == 0) continue;
+                UnityEngine.Object.DestroyImmediate(go);
+                removed++;
+            }
+            if (removed > 0)
+                Debug.LogWarning($"{LogTag} Removed {removed} stale text render helper(s) left behind by an earlier failed bake.");
+            return removed;
+        }
+
         internal static Texture2D RenderTextTexture(OTTUIAtlasLayout.Layer.TextSource ts, int width, int height, Color? colorOverride = null)
         {
             if (ts == null) return null;
             width = Mathf.Max(1, width);
             height = Mathf.Max(1, height);
-        
-            // Create RT -- use Default so the color space matches the project setting.
-            // Linear forces a gamma->linear conversion that produces incorrect edge colors when
-            // the project is in Gamma color space, causing bright/white fringing on TMP glyphs.
-            var rt = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default)
-            {
-                antiAliasing = 1
-            };
-            rt.Create();
-        
-            // Camera
-            var camGo = new GameObject("OTTUI_TMPText_Cam");
-            camGo.hideFlags = HideFlags.HideAndDontSave;
-            var cam = camGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0, 0, 0, 0);
-            cam.orthographic = true;
-        
-            // IMPORTANT: the canvas will be at planeDistance, so camera must see it
-            cam.nearClipPlane = 0.01f;
-            cam.farClipPlane = 1000f;
-        
-            // For ortho screen-space style rendering
-            cam.orthographicSize = height * 0.5f;
-        
-            cam.targetTexture = rt;
-            cam.allowMSAA = false;
-            cam.allowHDR = false;
-            // Restrict rendering to the UI layer only so scene geometry (which could bleed
-            // white/colored pixels into the transparent areas of the text RT) is excluded.
-            // ScreenSpaceCamera canvases ARE subject to the culling mask on their layer.
-            int uiLayer = LayerMask.NameToLayer("UI");
-            if (uiLayer < 0) uiLayer = 5; // fallback: Unity built-in UI layer is always 5
-            cam.cullingMask = 1 << uiLayer;
 
-            // Canvas
-            var canvasGo = new GameObject("OTTUI_TMPText_Canvas");
-            canvasGo.hideFlags = HideFlags.HideAndDontSave;
-            canvasGo.layer = uiLayer;
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = cam;
-            canvas.pixelPerfect = false; // pixelPerfect can snap to non-integer positions causing fringing
-        
-            // IMPORTANT: default is ~100, which was outside your old far clip (10)
-            canvas.planeDistance = 1f;
-        
-            // Force a predictable pixel size.
-            var canvasRect = canvas.GetComponent<RectTransform>();
-            canvasRect.sizeDelta = new Vector2(width, height);
-        
-            // Text
-            var textGo = new GameObject("OTTUI_TMPText");
-            textGo.hideFlags = HideFlags.HideAndDontSave;
-            textGo.layer = uiLayer;
-            textGo.transform.SetParent(canvasGo.transform, false);
-        
-            var tmp = textGo.AddComponent<TextMeshProUGUI>();
-            tmp.raycastTarget = false;
-        
-            tmp.text = ts.text ?? "";
-            tmp.font = ts.font;
-            tmp.fontStyle = ts.fontStyle;
-            tmp.color = colorOverride ?? ts.color;
-            tmp.alignment = ts.alignment;
-            tmp.enableWordWrapping = ts.wordWrap;
-            tmp.enableAutoSizing = ts.autoSize;
-            tmp.fontSize = Mathf.Max(1, ts.fontSize);
-            tmp.fontSizeMin = Mathf.Max(1, ts.minSize);
-            tmp.fontSizeMax = Mathf.Max(tmp.fontSizeMin, ts.maxSize);
-        
-            // If font is missing, TMP can silently render nothing (so fail loudly)
-            if (tmp.font == null)
-                Debug.LogWarning($"{LogTag} TextSource font is null; text may not render.");
-        
-            // Map padding to TMP margin (L, T, R, B).
-            var padX = Mathf.Max(0, ts.padding.x);
-            var padY = Mathf.Max(0, ts.padding.y);
-            tmp.margin = new Vector4(padX, padY, padX, padY);
-        
-            var rtRect = tmp.rectTransform;
-            rtRect.anchorMin = Vector2.zero;
-            rtRect.anchorMax = Vector2.one;
-            rtRect.offsetMin = Vector2.zero;
-            rtRect.offsetMax = Vector2.zero;
-        
-            // Render
+            DestroyStaleTextHelpers();
+
+            // Everything below is created inside the try so that a TMP exception during setup
+            // (font/material problems surface in AddComponent, the font setter or ForceMeshUpdate)
+            // can never leak the HideAndDontSave helpers again.
+            RenderTexture rt = null;
+            GameObject camGo = null, canvasGo = null, textGo = null;
+            Camera cam = null;
             var prev = RenderTexture.active;
             try
             {
+                // Create RT -- use Default so the color space matches the project setting.
+                // Linear forces a gamma->linear conversion that produces incorrect edge colors when
+                // the project is in Gamma color space, causing bright/white fringing on TMP glyphs.
+                rt = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default)
+                {
+                    antiAliasing = 1
+                };
+                rt.Create();
+
+                // Camera
+                camGo = new GameObject(TextHelperPrefix + "_Cam");
+                camGo.hideFlags = HideFlags.HideAndDontSave;
+                cam = camGo.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0, 0, 0, 0);
+                cam.orthographic = true;
+
+                // IMPORTANT: the canvas will be at planeDistance, so camera must see it
+                cam.nearClipPlane = 0.01f;
+                cam.farClipPlane = 1000f;
+
+                // For ortho screen-space style rendering
+                cam.orthographicSize = height * 0.5f;
+
+                cam.targetTexture = rt;
+                cam.allowMSAA = false;
+                cam.allowHDR = false;
+                // Restrict rendering to the UI layer only so scene geometry (which could bleed
+                // white/colored pixels into the transparent areas of the text RT) is excluded.
+                // ScreenSpaceCamera canvases ARE subject to the culling mask on their layer.
+                int uiLayer = LayerMask.NameToLayer("UI");
+                if (uiLayer < 0) uiLayer = 5; // fallback: Unity built-in UI layer is always 5
+                cam.cullingMask = 1 << uiLayer;
+
+                // Canvas
+                canvasGo = new GameObject(TextHelperPrefix + "_Canvas");
+                canvasGo.hideFlags = HideFlags.HideAndDontSave;
+                canvasGo.layer = uiLayer;
+                var canvas = canvasGo.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.pixelPerfect = false; // pixelPerfect can snap to non-integer positions causing fringing
+
+                // IMPORTANT: default is ~100, which was outside your old far clip (10)
+                canvas.planeDistance = 1f;
+
+                // Force a predictable pixel size.
+                var canvasRect = canvas.GetComponent<RectTransform>();
+                canvasRect.sizeDelta = new Vector2(width, height);
+
+                // Text
+                textGo = new GameObject(TextHelperPrefix);
+                textGo.hideFlags = HideFlags.HideAndDontSave;
+                textGo.layer = uiLayer;
+                textGo.transform.SetParent(canvasGo.transform, false);
+
+                var tmp = textGo.AddComponent<TextMeshProUGUI>();
+                tmp.raycastTarget = false;
+
+                tmp.text = ts.text ?? "";
+                tmp.font = ts.font;
+                // A font asset without an explicit material leaves TMP's current material unset on a
+                // freshly created component; fallback-glyph lookups then throw inside TMP.
+                if (tmp.font != null && tmp.fontSharedMaterial == null && tmp.font.material != null)
+                    tmp.fontSharedMaterial = tmp.font.material;
+                tmp.fontStyle = ts.fontStyle;
+                tmp.color = colorOverride ?? ts.color;
+                tmp.alignment = ts.alignment;
+                tmp.enableWordWrapping = ts.wordWrap;
+                tmp.enableAutoSizing = ts.autoSize;
+                tmp.fontSize = Mathf.Max(1, ts.fontSize);
+                tmp.fontSizeMin = Mathf.Max(1, ts.minSize);
+                tmp.fontSizeMax = Mathf.Max(tmp.fontSizeMin, ts.maxSize);
+
+                // If font is missing, TMP can silently render nothing (so fail loudly)
+                if (tmp.font == null)
+                    Debug.LogWarning($"{LogTag} TextSource font is null; text may not render.");
+
+                // Map padding to TMP margin (L, T, R, B).
+                var padX = Mathf.Max(0, ts.padding.x);
+                var padY = Mathf.Max(0, ts.padding.y);
+                tmp.margin = new Vector4(padX, padY, padX, padY);
+
+                var rtRect = tmp.rectTransform;
+                rtRect.anchorMin = Vector2.zero;
+                rtRect.anchorMax = Vector2.one;
+                rtRect.offsetMin = Vector2.zero;
+                rtRect.offsetMax = Vector2.zero;
+
                 // Make sure layout happens before rendering.
                 Canvas.ForceUpdateCanvases();
                 tmp.ForceMeshUpdate();
@@ -2465,17 +2505,17 @@ namespace OTTLabs.UIBuilder.Editor
             finally
             {
                 RenderTexture.active = prev;
-                cam.targetTexture = null;
-        
+                if (cam != null) cam.targetTexture = null;
+
                 if (rt != null)
                 {
                     rt.Release();
                     UnityEngine.Object.DestroyImmediate(rt);
                 }
-        
-                UnityEngine.Object.DestroyImmediate(textGo);
-                UnityEngine.Object.DestroyImmediate(canvasGo);
-                UnityEngine.Object.DestroyImmediate(camGo);
+
+                if (textGo != null) UnityEngine.Object.DestroyImmediate(textGo);
+                if (canvasGo != null) UnityEngine.Object.DestroyImmediate(canvasGo);
+                if (camGo != null) UnityEngine.Object.DestroyImmediate(camGo);
             }
         }
 

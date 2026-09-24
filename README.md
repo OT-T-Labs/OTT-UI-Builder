@@ -300,6 +300,12 @@ OTT UI Builder/
 
 ## History
 
+- **1.0.1** - Atlas baker: the text render helpers (`OTTUI_TMPText_Cam` / `_Canvas` / `OTTUI_TMPText`, HideAndDontSave) were created
+  outside the cleanup `try`, so a TextMeshPro exception during setup leaked them: invisible in the hierarchy (they belong to no
+  scene) but rendered as giant text in the Scene view. Setup now happens inside the try, cleanup is null-safe, and every text
+  render first sweeps helpers left behind by an earlier failure. Canvas pipeline: a text style without a material preset now gets
+  the font asset's own material (TMP threw in its fallback-glyph lookup otherwise), and a TMP mesh update failure on one field
+  is reported by name instead of aborting the build half-way.
 This package was extracted from **VR Phone World Edition** (`de.ott-labs.vr-phone-world-edition`, up to 2.0.1), where it lived as the `VRPhoneUI` namespace. The git history of the moved files was carried over. VR Phone World Edition 3.0.0 and later depend on this package instead of bundling it.
 
 ---
