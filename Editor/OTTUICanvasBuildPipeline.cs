@@ -730,6 +730,11 @@ namespace OTTLabs.UIBuilder.Editor
                         button.transition = Selectable.Transition.None;
                         SetOnClickSendCustomEventPersistent(button, targetUdonBehaviour, eventName);
                     }
+                    else if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.Slider.ToString(), StringComparison.Ordinal))
+                    {
+                        BuildSlider(screenGroup, interactableName, it, new Vector2(x, y), new Vector2(w, h),
+                                    targetUdonBehaviour, targetScreenController, eventName, logVerbose, renderQuadRenderer);
+                    }
                     else
                     {
                         Transform btnT = GetOrCreateUIButton(screenGroup, interactableName);
@@ -1885,6 +1890,178 @@ namespace OTTLabs.UIBuilder.Editor
 
             sb.handleRect = handleT.GetComponent<RectTransform>();
             sb.targetGraphic = handleImg;
+        }
+
+        // -------- Slider --------
+        // A live uGUI Slider: transparent (or tinted) hit rect, a fill that grows from the start edge and a handle centred
+        // on the end of the fill. Sizes in SliderOptions are atlas pixels, converted with the interactable's own px -> unit
+        // scale. Every value change fires SendCustomEvent(eventName); the controller reads <interactableName>_Slider.value.
+        private static void BuildSlider(Transform screenGroup, string interactableName, Interactable it, Vector2 pos, Vector2 size,
+                                        UnityEngine.Object targetUdonBehaviour, Component targetScreenController, string eventName,
+                                        bool logVerbose, UnityEngine.Object context)
+        {
+            var opts = it.layoutSource?.options as OTTUIAtlasLayout.SliderOptions ?? new OTTUIAtlasLayout.SliderOptions();
+            var rectPx = it.layoutSource != null ? it.layoutSource.rectPx : new RectInt(0, 0, 1, 1);
+            float unitsPerPxX = rectPx.width  > 0 ? size.x / rectPx.width  : 1f;
+            float unitsPerPxY = rectPx.height > 0 ? size.y / rectPx.height : 1f;
+            bool horizontal = opts.direction == OTTUIAtlasLayout.SliderDirection.LeftToRight ||
+                              opts.direction == OTTUIAtlasLayout.SliderDirection.RightToLeft;
+            float along  = horizontal ? unitsPerPxX : unitsPerPxY;
+            float across = horizontal ? unitsPerPxY : unitsPerPxX;
+
+            Transform slT = GetOrCreateUIButton(screenGroup, interactableName);
+            RectTransform rt = slT.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            Image bg = slT.GetComponent<Image>();
+            if (bg == null) bg = Undo.AddComponent<Image>(slT.gameObject);
+            bg.sprite = null;
+            bg.color = opts.backgroundColor;      // transparent by default, still a raycast target
+            bg.raycastTarget = true;
+            ApplyVRCUIMaterial(bg);
+
+            RectTransform fillArea = GetOrCreateSliderPart(slT, "Fill Area");
+            SetAcross(fillArea, horizontal, opts.fillThicknessPx > 0 ? opts.fillThicknessPx * across : 0f);
+            RectTransform fill = GetOrCreateSliderPart(fillArea, "Fill");
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = Vector2.one;
+            fill.sizeDelta = Vector2.zero;
+            fill.anchoredPosition = Vector2.zero;
+            Image fillImg = fill.GetComponent<Image>();
+            if (fillImg == null) fillImg = Undo.AddComponent<Image>(fill.gameObject);
+            fillImg.sprite = null;
+            fillImg.color = opts.fillColor;
+            fillImg.raycastTarget = true;
+            ApplyVRCUIMaterial(fillImg);
+
+            // No end padding: the handle centre sits exactly on the end of the fill (it overhangs by half its length at 0 and 1).
+            // uGUI's Slider drives the handle's anchors to the full cross size of its container, so the handle thickness is
+            // the thickness of that container (a centred band, like the fill area); the handle only gets its length.
+            float hl = Mathf.Max(1f, opts.handleLengthPx * along);
+            float ht = opts.handleThicknessPx > 0 ? opts.handleThicknessPx * across : 0f;
+            RectTransform handleArea = GetOrCreateSliderPart(slT, "Handle Slide Area");
+            SetAcross(handleArea, horizontal, ht);
+            RectTransform handle = GetOrCreateSliderPart(handleArea, "Handle");
+            if (horizontal)
+            {
+                handle.anchorMin = new Vector2(0f, 0f);
+                handle.anchorMax = new Vector2(0f, 1f);
+                handle.sizeDelta = new Vector2(hl, 0f);
+            }
+            else
+            {
+                handle.anchorMin = new Vector2(0f, 0f);
+                handle.anchorMax = new Vector2(1f, 0f);
+                handle.sizeDelta = new Vector2(0f, hl);
+            }
+            handle.anchoredPosition = Vector2.zero;
+            Image handleImg = handle.GetComponent<Image>();
+            if (handleImg == null) handleImg = Undo.AddComponent<Image>(handle.gameObject);
+            handleImg.sprite = null;
+            handleImg.color = opts.handleColor;
+            handleImg.raycastTarget = true;
+            ApplyVRCUIMaterial(handleImg);
+            handle.gameObject.SetActive(opts.showHandle);
+
+            Slider slider = slT.GetComponent<Slider>();
+            if (slider == null) slider = Undo.AddComponent<Slider>(slT.gameObject);
+            slider.fillRect = fill;
+            slider.handleRect = opts.showHandle ? handle : null;   // without a handle the fill container maps clicks
+            slider.targetGraphic = opts.showHandle ? (Graphic)handleImg : bg;
+            slider.direction = (Slider.Direction)(int)opts.direction;   // SliderDirection mirrors Slider.Direction
+            float lo = Mathf.Min(opts.minValue, opts.maxValue), hi = Mathf.Max(opts.minValue, opts.maxValue);
+            slider.minValue = lo;
+            slider.maxValue = hi;
+            slider.wholeNumbers = opts.wholeNumbers;
+            slider.SetValueWithoutNotify(Mathf.Clamp(opts.defaultValue, lo, hi));
+            var nav = slider.navigation;
+            nav.mode = Navigation.Mode.None;
+            slider.navigation = nav;
+            slider.transition = Selectable.Transition.None;
+
+            UnityEditor.GameObjectUtility.RemoveMonoBehavioursWithMissingScript(slT.gameObject);
+
+            BindPersistentSendCustomEvent(slider, "m_OnValueChanged", targetUdonBehaviour, eventName);
+
+            // Bind controller field: private Slider <interactableName>_Slider;
+            TryBindControllerField(targetScreenController, interactableName + "_Slider", slider, logVerbose, context);
+            EditorUtility.SetDirty(slider);
+        }
+
+        private static RectTransform GetOrCreateSliderPart(Transform parent, string name)
+        {
+            Transform t = parent.Find(name);
+            if ((UnityEngine.Object)t == null)
+            {
+                GameObject go = new GameObject(name, typeof(RectTransform));
+                Undo.RegisterCreatedObjectUndo(go, "Create Slider " + name);
+                go.transform.SetParent(parent, false);
+                t = go.transform;
+            }
+            var rt = t.GetComponent<RectTransform>();
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            return rt;
+        }
+
+        // Full length along the slider axis; across it either the full rect (thickness 0) or a centred band.
+        private static void SetAcross(RectTransform rt, bool horizontal, float thickness)
+        {
+            bool band = thickness > 0f;
+            if (horizontal)
+            {
+                rt.anchorMin = new Vector2(0f, band ? 0.5f : 0f);
+                rt.anchorMax = new Vector2(1f, band ? 0.5f : 1f);
+                rt.sizeDelta = new Vector2(0f, band ? thickness : 0f);
+            }
+            else
+            {
+                rt.anchorMin = new Vector2(band ? 0.5f : 0f, 0f);
+                rt.anchorMax = new Vector2(band ? 0.5f : 1f, 1f);
+                rt.sizeDelta = new Vector2(band ? thickness : 0f, 0f);
+            }
+            rt.anchoredPosition = Vector2.zero;
+        }
+
+        // Replaces every persistent listener of a UnityEvent property (any argument type) with a single
+        // UdonBehaviour.SendCustomEvent(eventName) call, the same binding Button.onClick gets.
+        private static void BindPersistentSendCustomEvent(UnityEngine.Object component, string eventPropertyPath, UnityEngine.Object targetUdonBehaviour, string eventName)
+        {
+            if (component == null) return;
+            if ((UnityEngine.Object)targetUdonBehaviour == null)
+            {
+                Debug.LogError(LogTag + " targetScreenController is null/destroyed.", component);
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(eventName))
+            {
+                Debug.LogError(LogTag + " eventName is empty; cannot wire " + eventPropertyPath + ".", component);
+                return;
+            }
+
+            var so = new SerializedObject(component);
+            var evProp = so.FindProperty(eventPropertyPath);
+            var calls = evProp?.FindPropertyRelative("m_PersistentCalls.m_Calls");
+            if (calls == null)
+            {
+                Debug.LogError($"{LogTag} Could not find persistent calls of '{eventPropertyPath}' on {component.GetType().Name}.", component);
+                return;
+            }
+
+            calls.ClearArray();
+            calls.InsertArrayElementAtIndex(0);
+            var call = calls.GetArrayElementAtIndex(0);
+            call.FindPropertyRelative("m_Target").objectReferenceValue = targetUdonBehaviour;
+            call.FindPropertyRelative("m_MethodName").stringValue = "SendCustomEvent";
+            call.FindPropertyRelative("m_Mode").enumValueIndex = (int)PersistentListenerMode.String;
+            call.FindPropertyRelative("m_Arguments.m_StringArgument").stringValue = eventName;
+            call.FindPropertyRelative("m_Arguments.m_ObjectArgument").objectReferenceValue = null;
+            call.FindPropertyRelative("m_CallState").enumValueIndex = (int)UnityEventCallState.EditorAndRuntime;
+
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(component);
         }
 
         private static void SetOnClickSendCustomEventPersistent(Button button, UnityEngine.Object targetUdonBehaviour, string eventName)

@@ -154,6 +154,8 @@ namespace OTTLabs.UIBuilder.Editor
                         return layout.scrollVerticalScribanTemplate;
                     case OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal:
                         return layout.scrollHorizontalScribanTemplate;
+                    case OTTUIAtlasLayout.Interactable.InteractableType.Slider:
+                        return layout.sliderScribanTemplate;
                 }
             }
 
@@ -758,6 +760,13 @@ namespace OTTLabs.UIBuilder.Editor
                 so.SetValue("h",  it.rectPx.height, true);
             }
 
+            // Slider range, so a template can map the raw value or declare a matching default.
+            var sliderOpts = it?.options as OTTUIAtlasLayout.SliderOptions;
+            so.SetValue("slider_min",     sliderOpts != null ? sliderOpts.minValue : 0f, true);
+            so.SetValue("slider_max",     sliderOpts != null ? sliderOpts.maxValue : 1f, true);
+            so.SetValue("slider_default", sliderOpts != null ? sliderOpts.defaultValue : 0f, true);
+            so.SetValue("slider_whole",   sliderOpts != null && sliderOpts.wholeNumbers, true);
+
             // dtmf_digit: DTMF symbol for this button (Star->*, Hash->#, Plus->+, others pass through)
             var dtmfVal = it?.value ?? string.Empty;
             so.SetValue("dtmf_digit",
@@ -800,8 +809,10 @@ namespace OTTLabs.UIBuilder.Editor
 
             // Fallback: derive from interactable name.
             // (Optionally prefix with screen to reduce collisions if you reuse names across screens.)
+            // Buttons and sliders carry their value in the name, exactly like the canvas builder's event name.
             string raw;
-            if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Button)
+            if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Button ||
+                it.type == OTTUIAtlasLayout.Interactable.InteractableType.Slider)
             {
                 raw = string.IsNullOrEmpty(it.value)
                     ? it.screenName + "_" + it.name
@@ -1321,7 +1332,7 @@ namespace OTTLabs.UIBuilder.Editor
 
                 // Build nested partials ScriptObject: partials.Fields.*, partials.Dispatch.*, partials.Methods.*
                 // null values (not empty string) so Scriban {{ if partials.X.Y != null }} guards work correctly.
-                var partialKeys = new[] { "Screen", "Application", "Connection", "Button", "InputField", "OutputField", "ScrollVertical", "ScrollHorizontal", "MQTTNav" };
+                var partialKeys = new[] { "Screen", "Application", "Connection", "Button", "InputField", "OutputField", "ScrollVertical", "ScrollHorizontal", "Slider", "MQTTNav" };
 
                 object GetPartial(Dictionary<string, string> dict, string key) =>
                     dict.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? (object)v : null;

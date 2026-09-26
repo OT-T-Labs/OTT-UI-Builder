@@ -64,6 +64,8 @@ namespace OTTLabs.UIBuilder
         public ScribanTemplate scrollVerticalScribanTemplate;
         [Tooltip("Default scroll horizontal template. This is required if generateScript is true and at least one interactable of type ScrollHorizontal is present.")]
         public ScribanTemplate scrollHorizontalScribanTemplate;
+        [Tooltip("Default slider template. This is required if generateScript is true and at least one interactable of type Slider is present.")]
+        public ScribanTemplate sliderScribanTemplate;
 
 
         [Tooltip("Material to assign to the render quad renderer during canvas build. Leave empty to keep the existing material.")]
@@ -205,7 +207,8 @@ namespace OTTLabs.UIBuilder
         InputField,
         OutputField,
         ScrollVertical,
-        ScrollHorizontal
+        ScrollHorizontal,
+        Slider
     }
 
         public InteractableType type;
@@ -251,6 +254,7 @@ namespace OTTLabs.UIBuilder
                 case Interactable.InteractableType.OutputField:     return new TMPOutputFieldOptions();
                 case Interactable.InteractableType.ScrollVertical:  return new ScrollOptions { vertical = true };
                 case Interactable.InteractableType.ScrollHorizontal:return new ScrollOptions { vertical = false };
+                case Interactable.InteractableType.Slider:          return new SliderOptions();
                 default:                                            return null;
             }
         }
@@ -386,6 +390,48 @@ namespace OTTLabs.UIBuilder
     
         public override bool IsCompatible(Interactable.InteractableType t)
             => t == Interactable.InteractableType.ScrollVertical || t == Interactable.InteractableType.ScrollHorizontal;
+    }
+
+    /// <summary>Direction a Slider fills in (mirrors UnityEngine.UI.Slider.Direction; this assembly has no uGUI reference).</summary>
+    public enum SliderDirection
+    {
+        LeftToRight,
+        RightToLeft,
+        BottomToTop,
+        TopToBottom
+    }
+
+    /// <summary>
+    /// A live uGUI Slider on the canvas. Unlike the rest of the UI it is not baked: the fill and the handle are
+    /// real-time Images, so the value can be seen while it is dragged; bake the track (and any tick marks or labels)
+    /// into the atlas underneath. Every value change fires SendCustomEvent(_u_[method]) on the controller, which reads
+    /// the value from its [Screen]_[Name]_[Value]_Slider field.
+    /// </summary>
+    [Serializable]
+    public class SliderOptions : InteractableOptions
+    {
+        public override bool IsCompatible(Interactable.InteractableType t) => t == Interactable.InteractableType.Slider;
+
+        [Header("Value")]
+        public float minValue = 0f;
+        public float maxValue = 1f;
+        public bool wholeNumbers = false;
+        [Tooltip("Value after a canvas build. The controller usually pushes its own value at start.")]
+        public float defaultValue = 0.5f;
+        public SliderDirection direction = SliderDirection.LeftToRight;
+
+        [Header("Look (live Images on the canvas)")]
+        [Tooltip("Colour of the whole slider rect. Transparent by default: bake the track into the atlas instead. It stays a raycast target either way.")]
+        public Color backgroundColor = new Color(0f, 0f, 0f, 0f);
+        public Color fillColor = new Color(1f, 0.70f, 0.28f, 1f);
+        [Tooltip("Thickness of the fill bar across the slider in atlas pixels, centred. 0 = the full rect.")]
+        public int fillThicknessPx = 0;
+        public bool showHandle = true;
+        public Color handleColor = Color.white;
+        [Tooltip("Handle size along the slider in atlas pixels. The handle is centred on the end of the fill.")]
+        public int handleLengthPx = 16;
+        [Tooltip("Handle size across the slider in atlas pixels, centred. 0 = the full rect.")]
+        public int handleThicknessPx = 0;
     }
 
         public List<Screen> screens = new List<Screen>();

@@ -2252,6 +2252,37 @@ namespace OTTLabs.UIBuilder.Editor
 
                 opt.defaultValue01 = EditorGUILayout.Slider("Default Value (0-1)", opt.defaultValue01, 0f, 1f);
             }
+            else if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Slider)
+            {
+                var opt = it.options as OTTUIAtlasLayout.SliderOptions;
+                if (opt == null)
+                {
+                    EditorGUILayout.HelpBox("Slider options missing or wrong type. Recreate by toggling Type.", MessageType.Warning);
+                    return;
+                }
+
+                EditorGUILayout.Space(6);
+                EditorGUILayout.LabelField("Slider Settings (live uGUI Slider)", EditorStyles.boldLabel);
+                EditorGUILayout.HelpBox("Fill and handle are live Images on the canvas; bake the track into the atlas. Every value change calls _u_<method> on the controller, which reads its <Screen>_<Name>_<Value>_Slider field.", MessageType.None);
+
+                opt.minValue = EditorGUILayout.FloatField("Min Value", opt.minValue);
+                opt.maxValue = EditorGUILayout.FloatField("Max Value", opt.maxValue);
+                opt.wholeNumbers = EditorGUILayout.Toggle("Whole Numbers", opt.wholeNumbers);
+                opt.defaultValue = EditorGUILayout.FloatField("Default Value", opt.defaultValue);
+                opt.direction = (OTTUIAtlasLayout.SliderDirection)EditorGUILayout.EnumPopup("Direction", opt.direction);
+
+                EditorGUILayout.Space(4);
+                opt.backgroundColor = EditorGUILayout.ColorField("Background Color", opt.backgroundColor);
+                opt.fillColor = EditorGUILayout.ColorField("Fill Color", opt.fillColor);
+                opt.fillThicknessPx = EditorGUILayout.IntField("Fill Thickness px (0 = full)", opt.fillThicknessPx);
+                opt.showHandle = EditorGUILayout.Toggle("Show Handle", opt.showHandle);
+                using (new EditorGUI.DisabledScope(!opt.showHandle))
+                {
+                    opt.handleColor = EditorGUILayout.ColorField("Handle Color", opt.handleColor);
+                    opt.handleLengthPx = EditorGUILayout.IntField("Handle Length px", opt.handleLengthPx);
+                    opt.handleThicknessPx = EditorGUILayout.IntField("Handle Thickness px (0 = full)", opt.handleThicknessPx);
+                }
+            }
         }
 
         private void DrawTMPTextStyle(string label, OTTUIAtlasLayout.TMPTextStyle style)
@@ -2321,6 +2352,7 @@ namespace OTTLabs.UIBuilder.Editor
                 case OTTUIAtlasLayout.Interactable.InteractableType.OutputField:     return layout?.outputFieldScribanTemplate;
                 case OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical:  return layout?.scrollVerticalScribanTemplate;
                 case OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal:return layout?.scrollHorizontalScribanTemplate;
+                case OTTUIAtlasLayout.Interactable.InteractableType.Slider:          return layout?.sliderScribanTemplate;
                 default: return null;
             }
         }
@@ -2361,6 +2393,7 @@ namespace OTTLabs.UIBuilder.Editor
             AddTemplate(layout.outputFieldScribanTemplate);
             AddTemplate(layout.scrollVerticalScribanTemplate);
             AddTemplate(layout.scrollHorizontalScribanTemplate);
+            AddTemplate(layout.sliderScribanTemplate);
             foreach (var s in layout.screens)
             {
                 // Match bake output: disabled screens/interactables contribute no templates.

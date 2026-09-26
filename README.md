@@ -2,7 +2,7 @@
 
 An atlas-based UI builder for VRChat worlds. A layout asset describes screens, frames, layers and interactables; the editor tooling bakes them into one texture atlas, generates an UdonSharp controller from Scriban templates and builds the invisible world-space canvas that turns button presses into `SendCustomEvent` calls on that controller.
 
-The UI itself is **not a real-time canvas**. The screen is a flat quad whose shader pans and zooms over the baked atlas; the generated controller only switches the UV rect (via `MaterialPropertyBlock`) when the active screen or frame changes. Everything in this package runs in the Unity Editor only - nothing from it ships in the uploaded world except the generated controller and the baked texture.
+The UI itself is **not a real-time canvas**. The screen is a flat quad whose shader pans and zooms over the baked atlas; the generated controller only switches the UV rect (via `MaterialPropertyBlock`) when the active screen or frame changes. The exceptions are the live parts on the canvas: TMP output fields and, since 1.1.0, [sliders](#sliders), whose fill and handle are real uGUI Images over a baked track. Everything in this package runs in the Unity Editor only - nothing from it ships in the uploaded world except the generated controller, the baked texture and the canvas it builds.
 
 ---
 
@@ -13,7 +13,7 @@ The UI itself is **not a real-time canvas**. The screen is a flat quad whose sha
 | `OTTUIAtlasLayout` | ScriptableObject (`Layout/`) | Single source of truth: screens, frames, layers, interactables, atlas size, output folders and the Scriban templates used for script generation. Editor-only assembly. |
 | `OTTUIAtlasBaker` | static Editor class | Bakes the atlas texture from the layout and renders the Scriban templates (via **ScribanGen**) into the UdonSharp controller. Also owns the read-only-package checkout logic. |
 | `OTTUICanvasBuilder` | MonoBehaviour (`SceneComponents/`) | Scene glue: links a layout asset to the render quad, the canvas root and the controller, plus optional MQTT bindings. Compiled for all platforms so scenes can reference it, but stripped from every build. |
-| `OTTUICanvasBuildPipeline` | internal static Editor class | Builds the world-space hit-detection canvas (uGUI buttons, TMP input fields) from the layout and writes the screen/frame index arrays into the controller. |
+| `OTTUICanvasBuildPipeline` | internal static Editor class | Builds the world-space hit-detection canvas (uGUI buttons, TMP input fields, live sliders) from the layout and writes the screen/frame index arrays into the controller. |
 | `OTTUIAtlasLayoutWindow` | EditorWindow | The layout editor: screen/frame/layer editing with live preview, interactable placement, scene reference management, bake and build buttons. |
 | `OTTUICanvasBuilderStripper` | `IProcessSceneWithReport` | Destroys every `OTTUICanvasBuilder` component while a scene is packaged (including VRChat world uploads) so the layout asset, sprites and templates are never dragged into the asset bundle. |
 | `Templates/Screens/Screen.sbn` | Scriban template | Default per-screen template: declares the `<field>ScreenIndex` / `<field>FrameIndex` fields the canvas builder populates. |
@@ -43,7 +43,7 @@ Distributed as a VPM package (`de.ott-labs.ott-ui-builder`). Add one of these li
 
 1. **Create a layout asset:** `Assets -> Create -> OTT Labs -> UI Builder -> Atlas Layout`.
 2. **Open the layout editor:** `OTT Labs -> UI Builder -> Layout Editor` and assign the layout asset at the top of the window.
-3. **Design the screens** in the *Editor* tab: add screens, add frames to each screen (one atlas rect per frame), stack layers (texture, sprite, text, colour fill) inside the frames, and place interactables (buttons, input fields, output fields, scroll areas) in the right-hand pane.
+3. **Design the screens** in the *Editor* tab: add screens, add frames to each screen (one atlas rect per frame), stack layers (texture, sprite, text, colour fill) inside the frames, and place interactables (buttons, input fields, output fields, scroll areas, sliders) in the right-hand pane.
 4. **Add the scene component:** select the GameObject that owns the screen quad and either press *Add to Selected* in the *Builder & Settings* tab or use `Add Component -> OTT Labs -> UI Builder -> Canvas Builder (Scene Reference)`. Assign `renderQuadRenderer`, `canvasRoot` and `targetScreenController`; the window creates a `ScreenController` child and attaches the generated script once it exists.
 5. **Configure generation** in the *Builder & Settings* tab: output folder, base name, the main / screen / application / connection templates, the per-type interactable templates, `generateScript`, namespace, sync mode and execution order.
 6. **Bake and build:** tick *Bake & Attach Udon Script*, *Bake Texture* and *Build Canvas & Bake Udon Script values* and press **Build** (or **Bake All** in the toolbar). UdonSharp recompiles the generated controller automatically.
@@ -67,7 +67,7 @@ OTTUIAtlasLayout
 ├── generateScript, scriptNamespace (default OTTUI), syncMode (Manual), executionOrder (9999)
 ├── mainScribanTemplate, screenScribanTemplate, applicationScribanTemplate, connectionScribanTemplate
 ├── buttonScribanTemplate, inputFieldScribanTemplate, outputFieldScribanTemplate,
-│   scrollVerticalScribanTemplate, scrollHorizontalScribanTemplate
+│   scrollVerticalScribanTemplate, scrollHorizontalScribanTemplate, sliderScribanTemplate
 ├── renderQuadMaterial, snapToGrid, gridSize
 ├── canonicalScriptGuid, canonicalProgramAssetGuid   (optional, see below)
 └── screens[]
@@ -81,7 +81,7 @@ OTTUIAtlasLayout
 
 - **Frames** are the atlas tiles. One screen has one or more frames; the controller shows one frame of one screen at a time.
 - **Layers** are baked bottom-up by `order`. Text layers render through TextMeshPro at bake time.
-- **Interactables** are placed on the screen's first frame and shared by all frames of that screen. `type` is one of `Button`, `InputField`, `OutputField`, `ScrollVertical`, `ScrollHorizontal`; `options` holds the matching `ButtonOptions`, `TMPInputFieldOptions`, `TMPOutputFieldOptions` or `ScrollOptions` (TMP style, trigger flags, scroll settings).
+- **Interactables** are placed on the screen's first frame and shared by all frames of that screen. `type` is one of `Button`, `InputField`, `OutputField`, `ScrollVertical`, `ScrollHorizontal`, `Slider`; `options` holds the matching `ButtonOptions`, `TMPInputFieldOptions`, `TMPOutputFieldOptions`, `ScrollOptions` or `SliderOptions` (TMP style, trigger flags, scroll settings, slider range and look).
 - **fieldName** overrides the C# field root derived from the display name (frame "Call Ended" -> `callEndedFrameIndex`). Renaming a screen or frame changes the generated field name and breaks template references to it; set `fieldName` instead.
 - **mqttState** lists the state strings (comma-separated) that navigate to a frame; see [MQTT navigation](#mqtt-navigation).
 
@@ -125,7 +125,7 @@ The main template receives `partials.<Group>.<Key>`; a missing combination is `n
 | `Screen` | All screen renders, concatenated |
 | `Application` | The application template |
 | `Connection` | The connection template |
-| `Button`, `InputField`, `OutputField`, `ScrollVertical`, `ScrollHorizontal` | All interactable renders of that type, concatenated |
+| `Button`, `InputField`, `OutputField`, `ScrollVertical`, `ScrollHorizontal`, `Slider` | All interactable renders of that type, concatenated |
 | `MQTTNav` | Generated by the baker: the `_u_NavigateByMQTTState` method (only under `Methods`, only when at least one enabled frame has `mqttState`) |
 
 ### Template context
@@ -151,11 +151,12 @@ The **screen template** gets the `Screen` as model plus `screen_index`, `screen_
 |---|---|
 | `name`, `value`, `type` | Interactable name, value string, type name |
 | `screen_name` | Owning screen |
-| `method_name` | Generated handler suffix, `<Screen>_<Name>[_<Value>]` (the canvas builder calls `_u_<method_name>`) |
+| `method_name` | Generated handler suffix: `<Screen>_<Name>[_<Value>]` for buttons and sliders, `<Screen>_<Name>` for the other types (the canvas builder calls `_u_<method_name>`) |
 | `nx`, `ny`, `nw`, `nh` | Rect normalized to the screen's first frame (0..1), for button flash effects |
 | `x`, `y`, `w`, `h` | Rect in atlas pixels |
 | `class_name`, `base_name`, `layout`, `source`, `api` | Class name, bake base name, layout asset, the raw `Interactable`, the api table |
 | `dtmf_digit` | `value` with Star/Hash/Plus mapped to `*`/`#`/`+` (VR Phone legacy) |
+| `slider_min`, `slider_max`, `slider_default`, `slider_whole` | The `SliderOptions` range (0 / 1 / 0 / false for other types) |
 
 `api` is a table of names templates should use instead of hardcoding method names. Four keys are the generic contract every consumer template set relies on:
 
@@ -193,8 +194,9 @@ The canvas builder and the baker bind to the generated controller by **name**. A
 
 | Member | Type | Written by | Purpose |
 |---|---|---|---|
-| `_u_<Screen>_<Name>[_<Value>]()` | public method per interactable | template (`_u_{{ model.method_name }}`) | Target of the uGUI `onClick -> SendCustomEvent` binding |
+| `_u_<Screen>_<Name>[_<Value>]()` | public method per interactable | template (`_u_{{ model.method_name }}`) | Target of the uGUI `onClick` (buttons) or `onValueChanged` (sliders) `-> SendCustomEvent` binding |
 | `<Screen>_<Name>[_<Value>]_Field` | `TMP_InputField` | canvas builder | Input / output field reference for that interactable |
+| `<Screen>_<Name>[_<Value>]_Slider` | `UnityEngine.UI.Slider` | canvas builder | The slider of a `Slider` interactable; the handler reads its `value` |
 | `<field>ScreenIndex` | `int` per screen | canvas builder (-1 when excluded) | Position of the screen in `_screenGroups` / `_screenNames` |
 | `<field>FrameIndex` | `int` per frame | canvas builder (-1 when excluded) | Position of the frame within its screen |
 | `_screenGroups` | `GameObject[]` | canvas builder | One canvas group per screen; only the active one is enabled |
@@ -205,6 +207,40 @@ The canvas builder and the baker bind to the generated controller by **name**. A
 | `_u_NavigateByMQTTState(string)` | private method | baker (`partials.Methods.MQTTNav`) | Maps `Frame.mqttState` values to `SetActiveByIndex(<screen>ScreenIndex, <frame>FrameIndex)` |
 
 `<Screen>`, `<Name>` and `<Value>` are the sanitized display names; `<field>` is `Screen.fieldName` / `Frame.fieldName` or the camel-cased display name.
+
+### Sliders
+
+A `Slider` interactable (1.1.0) becomes a real uGUI `Slider` on the canvas, the only part of the UI besides the TMP fields that draws live:
+
+```
+<Screen>_<Name>[_<Value>]          RectTransform = the interactable rect, Image (backgroundColor, raycast target), Slider
+├── Fill Area                      full length along the axis, fillThicknessPx across (0 = the whole rect)
+│   └── Fill                       Image (fillColor), anchors driven by the Slider
+└── Handle Slide Area              full length, handleThicknessPx across (the Slider stretches the handle over it)
+    └── Handle                     Image (handleColor), handleLengthPx long, centred on the end of the fill
+```
+
+- **Look:** bake the track, tick marks and labels into the atlas; the fill and the handle are Images on top of it. Sizes in `SliderOptions` are atlas pixels, converted per slider. There is no end padding: the handle centre sits exactly on the end of the fill, so it overhangs the rect by half its length at 0 and 1. `showHandle = false` leaves a plain bar.
+- **Value:** `minValue`, `maxValue`, `wholeNumbers`, `direction` (`SliderDirection`, the same members as `Slider.Direction`) and `defaultValue`, the value right after a canvas build. The controller usually pushes its own value at start.
+- **Events:** every value change, dragging or clicking into the track, fires `SendCustomEvent("_u_<method_name>")` on the controller. The handler reads the value from its `<Screen>_<Name>[_<Value>]_Slider` field. To move a slider from code without firing the event again, use `SetValueWithoutNotify` (exposed to Udon).
+- **Template:** `sliderScribanTemplate`, or a per-interactable template. It must declare the slider field under `//[FIELDS]`, and the main template must emit `partials.Fields.Slider` and `partials.Methods.Slider`:
+
+```
+//[FIELDS]
+        [SerializeField]
+        private UnityEngine.UI.Slider {{ model.method_name }}_Slider;
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    if ({{ model.method_name }}_Slider == null) return;
+    _u_SetVolume("{{ model.value }}", {{ model.method_name }}_Slider.value);
+}
+
+private void _u_SetSlider_{{ model.value }}(float value)
+{
+    if ({{ model.method_name }}_Slider != null) {{ model.method_name }}_Slider.SetValueWithoutNotify(value);
+}
+```
 
 ### MQTT navigation
 
@@ -300,6 +336,12 @@ OTT UI Builder/
 
 ## History
 
+- **1.1.0** - `Slider` interactable type: a live uGUI Slider with a fill and a handle over a baked track (`SliderOptions`:
+  range, whole numbers, direction, default value, colours, fill band and handle size in atlas pixels). Every value change
+  calls `_u_<method>` through `SendCustomEvent`, and the canvas builder binds the `<Screen>_<Name>[_<Value>]_Slider`
+  controller field. New layout field `sliderScribanTemplate`, partial key `Slider`, template variables
+  `slider_min` / `slider_max` / `slider_default` / `slider_whole`; slider method names carry the value like buttons. The
+  layout window edits the slider options. All additions; existing layouts and templates are unchanged.
 - **1.0.1** - Atlas baker: the text render helpers (`OTTUI_TMPText_Cam` / `_Canvas` / `OTTUI_TMPText`, HideAndDontSave) were created
   outside the cleanup `try`, so a TextMeshPro exception during setup leaked them: invisible in the hierarchy (they belong to no
   scene) but rendered as giant text in the Scene view. Setup now happens inside the try, cleanup is null-safe, and every text
