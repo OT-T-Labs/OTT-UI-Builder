@@ -2229,6 +2229,9 @@ namespace OTTLabs.UIBuilder.Editor
                     EditorGUILayout.HelpBox("Content Type is not Custom -- TMP will override Line Type at runtime. Set Content Type to Custom to control Line Type independently.", MessageType.Info);
                 opt.initialText = EditorGUILayout.TextField("Initial Text", opt.initialText);
                 opt.selectionColor = EditorGUILayout.ColorField("Selection Color", opt.selectionColor);
+                opt.blockRaycasts = EditorGUILayout.Toggle(
+                    new GUIContent("Block Raycasts", "Off: clicks pass through to what lies under the field (TMP's runtime caret would swallow them otherwise). On: the field catches clicks itself."),
+                    opt.blockRaycasts);
 
                 EditorGUILayout.Space(6);
                 DrawTMPTextStyle("Text Style", opt.textStyle);
@@ -2282,6 +2285,40 @@ namespace OTTLabs.UIBuilder.Editor
                     opt.handleLengthPx = EditorGUILayout.IntField("Handle Length px", opt.handleLengthPx);
                     opt.handleThicknessPx = EditorGUILayout.IntField("Handle Thickness px (0 = full)", opt.handleThicknessPx);
                 }
+            }
+            else if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.UrlInputField)
+            {
+                var opt = it.options as OTTUIAtlasLayout.UrlInputFieldOptions;
+                if (opt == null)
+                {
+                    EditorGUILayout.HelpBox("UrlInputField options missing or wrong type. Recreate by toggling Type.", MessageType.Warning);
+                    return;
+                }
+
+                EditorGUILayout.Space(6);
+                EditorGUILayout.LabelField("URL Input Field Settings (VRCUrlInputField)", EditorStyles.boldLabel);
+                EditorGUILayout.HelpBox("A live VRCUrlInputField with legacy uGUI text; bake the field's box into the atlas. The triggers call _u_<method> on the controller, which reads the link with GetUrl() from its <Screen>_<Name>_<Value>_Field field.", MessageType.None);
+
+                opt.triggers = (OTTUIAtlasLayout.UrlInputFieldTriggerFlags)EditorGUILayout.EnumFlagsField(
+                    new GUIContent("Triggers", "Which VRCUrlInputField events fire SendCustomEvent on the Udon script. OnEndEdit = Enter, or the field losing focus."),
+                    opt.triggers);
+                opt.characterLimit = EditorGUILayout.IntField("Character Limit (0 = unlimited)", opt.characterLimit);
+                opt.placeholderText = EditorGUILayout.TextField("Placeholder Text", opt.placeholderText);
+
+                EditorGUILayout.Space(4);
+                opt.font = (Font)EditorGUILayout.ObjectField(
+                    new GUIContent("Font", "Empty = VRChat's Inconsolata."), opt.font, typeof(Font), false);
+                opt.fontSizePx = EditorGUILayout.IntField("Font Size px", opt.fontSizePx);
+                opt.textColor = EditorGUILayout.ColorField("Text Color", opt.textColor);
+                opt.placeholderColor = EditorGUILayout.ColorField("Placeholder Color", opt.placeholderColor);
+                opt.placeholderFontStyle = (FontStyle)EditorGUILayout.EnumPopup("Placeholder Font Style", opt.placeholderFontStyle);
+                opt.alignment = (TextAnchor)EditorGUILayout.EnumPopup("Alignment", opt.alignment);
+                opt.paddingPx = EditorGUILayout.Vector2IntField("Padding px (x, y)", opt.paddingPx);
+
+                EditorGUILayout.Space(4);
+                opt.backgroundColor = EditorGUILayout.ColorField("Background Color", opt.backgroundColor);
+                opt.caretColor = EditorGUILayout.ColorField("Caret Color", opt.caretColor);
+                opt.selectionColor = EditorGUILayout.ColorField("Selection Color", opt.selectionColor);
             }
         }
 
@@ -2353,6 +2390,7 @@ namespace OTTLabs.UIBuilder.Editor
                 case OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical:  return layout?.scrollVerticalScribanTemplate;
                 case OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal:return layout?.scrollHorizontalScribanTemplate;
                 case OTTUIAtlasLayout.Interactable.InteractableType.Slider:          return layout?.sliderScribanTemplate;
+                case OTTUIAtlasLayout.Interactable.InteractableType.UrlInputField:   return layout?.urlInputFieldScribanTemplate;
                 default: return null;
             }
         }
@@ -2394,6 +2432,7 @@ namespace OTTLabs.UIBuilder.Editor
             AddTemplate(layout.scrollVerticalScribanTemplate);
             AddTemplate(layout.scrollHorizontalScribanTemplate);
             AddTemplate(layout.sliderScribanTemplate);
+            AddTemplate(layout.urlInputFieldScribanTemplate);
             foreach (var s in layout.screens)
             {
                 // Match bake output: disabled screens/interactables contribute no templates.

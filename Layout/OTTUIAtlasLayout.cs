@@ -66,6 +66,8 @@ namespace OTTLabs.UIBuilder
         public ScribanTemplate scrollHorizontalScribanTemplate;
         [Tooltip("Default slider template. This is required if generateScript is true and at least one interactable of type Slider is present.")]
         public ScribanTemplate sliderScribanTemplate;
+        [Tooltip("Default URL input field template. This is required if generateScript is true and at least one interactable of type UrlInputField is present.")]
+        public ScribanTemplate urlInputFieldScribanTemplate;
 
 
         [Tooltip("Material to assign to the render quad renderer during canvas build. Leave empty to keep the existing material.")]
@@ -208,7 +210,8 @@ namespace OTTLabs.UIBuilder
         OutputField,
         ScrollVertical,
         ScrollHorizontal,
-        Slider
+        Slider,
+        UrlInputField
     }
 
         public InteractableType type;
@@ -255,6 +258,7 @@ namespace OTTLabs.UIBuilder
                 case Interactable.InteractableType.ScrollVertical:  return new ScrollOptions { vertical = true };
                 case Interactable.InteractableType.ScrollHorizontal:return new ScrollOptions { vertical = false };
                 case Interactable.InteractableType.Slider:          return new SliderOptions();
+                case Interactable.InteractableType.UrlInputField:   return new UrlInputFieldOptions();
                 default:                                            return null;
             }
         }
@@ -379,6 +383,10 @@ namespace OTTLabs.UIBuilder
 
         [Header("Text Style")]
         public TMPTextStyle textStyle = new TMPTextStyle();
+
+        [Header("Raycasts")]
+        [Tooltip("Off (the default): clicks pass through the field to whatever lies under it, usually a button whose label or state the field shows. TMP_InputField creates a caret over its text at runtime that is a raycast target and would swallow those clicks. On: the field catches clicks itself (the behaviour before 1.2.0).")]
+        public bool blockRaycasts = false;
     }
 
     [Serializable]
@@ -432,6 +440,52 @@ namespace OTTLabs.UIBuilder
         public int handleLengthPx = 16;
         [Tooltip("Handle size across the slider in atlas pixels, centred. 0 = the full rect.")]
         public int handleThicknessPx = 0;
+    }
+
+    [Flags]
+    public enum UrlInputFieldTriggerFlags
+    {
+        None           = 0,
+        OnEndEdit      = 1 << 0,
+        OnValueChanged = 1 << 1,
+    }
+
+    /// <summary>
+    /// A VRChat VRCUrlInputField on the canvas: the only way a world gets a VRCUrl from a link a player types or pastes
+    /// at runtime. It draws with legacy uGUI Text (VRCUrlInputField is not a TMP field); bake the field's box into the
+    /// atlas underneath. The selected triggers fire SendCustomEvent(_u_[method]) on the controller, which reads the link
+    /// with GetUrl() from its [Screen]_[Name]_[Value]_Field field. Sizes are atlas pixels.
+    /// </summary>
+    [Serializable]
+    public class UrlInputFieldOptions : InteractableOptions
+    {
+        public override bool IsCompatible(Interactable.InteractableType t) => t == Interactable.InteractableType.UrlInputField;
+
+        [Header("Trigger")]
+        [Tooltip("Which VRCUrlInputField events fire SendCustomEvent on the Udon script. OnEndEdit = Enter, or the field losing focus.")]
+        public UrlInputFieldTriggerFlags triggers = UrlInputFieldTriggerFlags.OnEndEdit;
+
+        [Header("Input Behaviour")]
+        public int characterLimit = 0;
+        public string placeholderText = "Paste a link, then press Enter";
+
+        [Header("Text (legacy uGUI Text)")]
+        [Tooltip("Font of the text and the placeholder. Empty = VRChat's Inconsolata (Unity's built-in font if the SDK has none).")]
+        public Font font;
+        [Tooltip("Font size in atlas pixels.")]
+        public int fontSizePx = 16;
+        public Color textColor = Color.white;
+        public Color placeholderColor = new Color(1f, 1f, 1f, 0.5f);
+        public FontStyle placeholderFontStyle = FontStyle.Italic;
+        public TextAnchor alignment = TextAnchor.MiddleLeft;
+        [Tooltip("Inset of the text from the rect edges in atlas pixels (x left and right, y top and bottom).")]
+        public Vector2Int paddingPx = new Vector2Int(6, 2);
+
+        [Header("Look (live Graphics on the canvas)")]
+        [Tooltip("Colour of the whole field rect. Transparent by default: bake the box into the atlas instead. It stays a raycast target either way.")]
+        public Color backgroundColor = new Color(0f, 0f, 0f, 0f);
+        public Color caretColor = Color.white;
+        public Color selectionColor = new Color(0.659f, 0.808f, 1f, 0.502f);
     }
 
         public List<Screen> screens = new List<Screen>();

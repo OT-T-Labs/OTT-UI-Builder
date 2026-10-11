@@ -156,6 +156,8 @@ namespace OTTLabs.UIBuilder.Editor
                         return layout.scrollHorizontalScribanTemplate;
                     case OTTUIAtlasLayout.Interactable.InteractableType.Slider:
                         return layout.sliderScribanTemplate;
+                    case OTTUIAtlasLayout.Interactable.InteractableType.UrlInputField:
+                        return layout.urlInputFieldScribanTemplate;
                 }
             }
 
@@ -809,10 +811,11 @@ namespace OTTLabs.UIBuilder.Editor
 
             // Fallback: derive from interactable name.
             // (Optionally prefix with screen to reduce collisions if you reuse names across screens.)
-            // Buttons and sliders carry their value in the name, exactly like the canvas builder's event name.
+            // Buttons, sliders and URL fields carry their value in the name, exactly like the canvas builder's event name.
             string raw;
             if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Button ||
-                it.type == OTTUIAtlasLayout.Interactable.InteractableType.Slider)
+                it.type == OTTUIAtlasLayout.Interactable.InteractableType.Slider ||
+                it.type == OTTUIAtlasLayout.Interactable.InteractableType.UrlInputField)
             {
                 raw = string.IsNullOrEmpty(it.value)
                     ? it.screenName + "_" + it.name
@@ -1332,7 +1335,7 @@ namespace OTTLabs.UIBuilder.Editor
 
                 // Build nested partials ScriptObject: partials.Fields.*, partials.Dispatch.*, partials.Methods.*
                 // null values (not empty string) so Scriban {{ if partials.X.Y != null }} guards work correctly.
-                var partialKeys = new[] { "Screen", "Application", "Connection", "Button", "InputField", "OutputField", "ScrollVertical", "ScrollHorizontal", "Slider", "MQTTNav" };
+                var partialKeys = new[] { "Screen", "Application", "Connection", "Button", "InputField", "OutputField", "ScrollVertical", "ScrollHorizontal", "Slider", "UrlInputField", "MQTTNav" };
 
                 object GetPartial(Dictionary<string, string> dict, string key) =>
                     dict.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? (object)v : null;

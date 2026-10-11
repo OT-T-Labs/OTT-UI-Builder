@@ -673,6 +673,12 @@ namespace OTTLabs.UIBuilder.Editor
                         if (output.textComponent != null) output.textComponent.raycastTarget = false;
                         if (output.placeholder != null) output.placeholder.raycastTarget = false;
 
+                        // Clicks pass through (1.2.0): at runtime TMP_InputField creates Text Area/Caret, a raycast target
+                        // over the whole text that no edit-mode setting reaches, and it swallowed the clicks meant for the
+                        // button under the field. A CanvasGroup that blocks no raycasts covers the field and its children.
+                        var outPassOpts = it.layoutSource?.options as OTTUIAtlasLayout.TMPOutputFieldOptions;
+                        SetBlocksRaycasts(outT.gameObject, outPassOpts != null && outPassOpts.blockRaycasts);
+
                         UnityEditor.GameObjectUtility.RemoveMonoBehavioursWithMissingScript(outT.gameObject);
 
                         // Bind to all triggers selected in the layout options (None = no event binding).
@@ -735,6 +741,11 @@ namespace OTTLabs.UIBuilder.Editor
                         BuildSlider(screenGroup, interactableName, it, new Vector2(x, y), new Vector2(w, h),
                                     targetUdonBehaviour, targetScreenController, eventName, logVerbose, renderQuadRenderer);
                     }
+                    else if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.UrlInputField.ToString(), StringComparison.Ordinal))
+                    {
+                        BuildUrlInputField(screenGroup, interactableName, it, new Vector2(x, y), new Vector2(w, h),
+                                           targetUdonBehaviour, targetScreenController, eventName, fieldName, logVerbose, renderQuadRenderer);
+                    }
                     else
                     {
                         Transform btnT = GetOrCreateUIButton(screenGroup, interactableName);
@@ -766,6 +777,17 @@ namespace OTTLabs.UIBuilder.Editor
                         SetOnClickSendCustomEventPersistent(button, targetUdonBehaviour, eventName);
                     }
                 }
+            }
+
+            // The hit rects are Color.clear Images (and a transparent slider or URL field background): they draw nothing but
+            // still put a quad into the canvas batch on every rebuild unless their CanvasRenderer culls transparent meshes
+            // (1.2.0). Visible graphics are unaffected.
+            foreach (var cr in canvasRoot.GetComponentsInChildren<CanvasRenderer>(true))
+            {
+                if (cr.cullTransparentMesh) continue;
+                Undo.RecordObject(cr, "Cull Transparent Mesh");
+                cr.cullTransparentMesh = true;
+                EditorUtility.SetDirty(cr);
             }
 
             // Bind screen group GameObjects array to the controller's _screenGroups field.
@@ -2023,6 +2045,171 @@ namespace OTTLabs.UIBuilder.Editor
                 rt.sizeDelta = new Vector2(band ? thickness : 0f, 0f);
             }
             rt.anchoredPosition = Vector2.zero;
+        }
+
+        // -------- URL input field --------
+        // VRChat turns a link a player types or pastes into a VRCUrl only through a VRCUrlInputField. It is a Selectable with
+        // legacy uGUI Text (not TMP), so the field gets a Text and a Placeholder child sized from UrlInputFieldOptions in
+        // atlas pixels. The SDK type is resolved by name, like VRC_UIShape, and its own members are set by serialized name.
+        private const string VRChatInconsolataPath = "Packages/com.vrchat.worlds/Runtime/Udon/Fonts/Inconsolata-Regular.ttf";
+        private static Type s_urlInputFieldType;
+
+        private static Type GetVRCUrlInputFieldType()
+        {
+            if (s_urlInputFieldType != null) return s_urlInputFieldType;
+            s_urlInputFieldType =
+                Type.GetType("VRC.SDK3.Components.VRCUrlInputField, VRCSDK3") ??
+                AppDomain.CurrentDomain.GetAssemblies()
+                    .SelectMany(a =>
+                    {
+                        try { return a.GetTypes(); } catch { return Array.Empty<Type>(); }
+                    })
+                    .FirstOrDefault(x => x != null && x.FullName == "VRC.SDK3.Components.VRCUrlInputField");
+            return s_urlInputFieldType;
+        }
+
+        private static void BuildUrlInputField(Transform screenGroup, string interactableName, Interactable it, Vector2 pos, Vector2 size,
+                                               UnityEngine.Object targetUdonBehaviour, Component targetScreenController, string eventName,
+                                               string fieldName, bool logVerbose, UnityEngine.Object context)
+        {
+            Type fieldType = GetVRCUrlInputFieldType();
+            if (fieldType == null || !typeof(Selectable).IsAssignableFrom(fieldType))
+            {
+                Debug.LogError($"{LogTag} VRC.SDK3.Components.VRCUrlInputField not found (VRChat Worlds SDK); URL field '{interactableName}' skipped.", context);
+                return;
+            }
+
+            var opts = it.layoutSource?.options as OTTUIAtlasLayout.UrlInputFieldOptions ?? new OTTUIAtlasLayout.UrlInputFieldOptions();
+            var rectPx = it.layoutSource != null ? it.layoutSource.rectPx : new RectInt(0, 0, 1, 1);
+            float unitsPerPxX = rectPx.width  > 0 ? size.x / rectPx.width  : 1f;
+            float unitsPerPxY = rectPx.height > 0 ? size.y / rectPx.height : 1f;
+
+            Transform fT = GetOrCreateUIButton(screenGroup, interactableName);
+            RectTransform rt = fT.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            Image bg = fT.GetComponent<Image>();
+            if (bg == null) bg = Undo.AddComponent<Image>(fT.gameObject);
+            bg.sprite = null;
+            bg.color = opts.backgroundColor;      // transparent by default, still a raycast target
+            bg.raycastTarget = true;
+            ApplyVRCUIMaterial(bg);
+
+            Font font = opts.font;
+            if (font == null) font = AssetDatabase.LoadAssetAtPath<Font>(VRChatInconsolataPath);
+            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            int fontSize = Mathf.Max(1, Mathf.RoundToInt(opts.fontSizePx * unitsPerPxY));
+            var inset = new Vector2(opts.paddingPx.x * unitsPerPxX, opts.paddingPx.y * unitsPerPxY);
+            Text text = GetOrCreateUrlFieldText(fT, "Text", inset, font, fontSize, opts.textColor, FontStyle.Normal, opts.alignment, "");
+            Text hint = GetOrCreateUrlFieldText(fT, "Placeholder", inset, font, fontSize, opts.placeholderColor, opts.placeholderFontStyle,
+                                                opts.alignment, opts.placeholderText ?? "");
+
+            var field = fT.GetComponent(fieldType) as Selectable;
+            if (field == null) field = Undo.AddComponent(fT.gameObject, fieldType) as Selectable;
+            var nav = field.navigation;
+            nav.mode = Navigation.Mode.None;
+            field.navigation = nav;
+            field.transition = Selectable.Transition.None;
+            field.targetGraphic = bg;
+
+            var so = new SerializedObject(field);
+            void Set(string name, Action<SerializedProperty> apply)
+            {
+                var p = so.FindProperty(name);
+                if (p != null) apply(p);
+                else Debug.LogWarning($"{LogTag} VRCUrlInputField has no serialized '{name}'; '{interactableName}' keeps its default.", field);
+            }
+            Set("m_TextComponent",    p => p.objectReferenceValue = text);
+            Set("m_Placeholder",      p => p.objectReferenceValue = hint);
+            Set("m_LineType",         p => p.enumValueIndex = 0);           // SingleLine: a link is one line
+            Set("m_CharacterLimit",   p => p.intValue = Mathf.Max(0, opts.characterLimit));
+            Set("m_CustomCaretColor", p => p.boolValue = true);
+            Set("m_CaretColor",       p => p.colorValue = opts.caretColor);
+            Set("m_SelectionColor",   p => p.colorValue = opts.selectionColor);
+            Set("m_Text",             p => p.stringValue = "");
+            so.ApplyModifiedProperties();
+
+            UnityEditor.GameObjectUtility.RemoveMonoBehavioursWithMissingScript(fT.gameObject);
+
+            // The selected triggers call SendCustomEvent(eventName); the others are cleared so a rebuild drops stale bindings.
+            BindOrClearSendCustomEvent(field, "m_OnEndEdit",
+                (opts.triggers & OTTUIAtlasLayout.UrlInputFieldTriggerFlags.OnEndEdit) != 0, targetUdonBehaviour, eventName);
+            BindOrClearSendCustomEvent(field, "m_OnValueChanged",
+                (opts.triggers & OTTUIAtlasLayout.UrlInputFieldTriggerFlags.OnValueChanged) != 0, targetUdonBehaviour, eventName);
+
+            // Bind controller field: private VRCUrlInputField <interactableName>_Field;
+            TryBindControllerField(targetScreenController, fieldName, field, logVerbose, context);
+            EditorUtility.SetDirty(field);
+        }
+
+        // A full-rect legacy Text child of a URL field, inset by the padding; not a raycast target (the field's Image is).
+        private static Text GetOrCreateUrlFieldText(Transform parent, string name, Vector2 inset, Font font, int fontSize, Color color,
+                                                    FontStyle style, TextAnchor alignment, string content)
+        {
+            Transform t = parent.Find(name);
+            if ((UnityEngine.Object)t == null)
+            {
+                GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                Undo.RegisterCreatedObjectUndo(go, "Create URL Field " + name);
+                go.layer = parent.gameObject.layer;
+                go.transform.SetParent(parent, false);
+                t = go.transform;
+            }
+            var rt = t.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = inset;
+            rt.offsetMax = -inset;
+
+            Text text = t.GetComponent<Text>();
+            if (text == null) text = Undo.AddComponent<Text>(t.gameObject);
+            text.font = font;
+            text.fontSize = fontSize;
+            text.fontStyle = style;
+            text.color = color;
+            text.alignment = alignment;
+            text.supportRichText = false;
+            text.raycastTarget = false;
+            text.text = content;
+            EditorUtility.SetDirty(text);
+            return text;
+        }
+
+        private static void BindOrClearSendCustomEvent(UnityEngine.Object component, string eventPropertyPath, bool bind,
+                                                       UnityEngine.Object targetUdonBehaviour, string eventName)
+        {
+            if (bind)
+            {
+                BindPersistentSendCustomEvent(component, eventPropertyPath, targetUdonBehaviour, eventName);
+                return;
+            }
+            var so = new SerializedObject(component);
+            var calls = so.FindProperty(eventPropertyPath)?.FindPropertyRelative("m_PersistentCalls.m_Calls");
+            if (calls == null || calls.arraySize == 0) return;
+            calls.ClearArray();
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(component);
+        }
+
+        // -------- Raycasts through display-only fields --------
+        // A CanvasGroup decides for the field and everything under it, including the children TMP_InputField creates at
+        // runtime. Without one the field blocks (the behaviour before 1.2.0), so a group is only added to let clicks through.
+        private static void SetBlocksRaycasts(GameObject go, bool block)
+        {
+            var group = go.GetComponent<CanvasGroup>();
+            if (group == null)
+            {
+                if (block) return;
+                group = Undo.AddComponent<CanvasGroup>(go);
+            }
+            else Undo.RecordObject(group, "Field Raycasts");
+            group.blocksRaycasts = block;
+            group.ignoreParentGroups = false;
+            EditorUtility.SetDirty(group);
         }
 
         // Replaces every persistent listener of a UnityEvent property (any argument type) with a single
