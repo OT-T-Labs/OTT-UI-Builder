@@ -1985,7 +1985,7 @@ namespace OTTLabs.UIBuilder.Editor
                             rectPx = new RectInt(0, 0, 64, 64)
                         };
 
-                        // New schema: ensure options exist for this type
+                        // Ensure options exist for this type
                         it.EnsureOptionsType();
 
                         Undo.RecordObject(layout, "Add Interactable");
@@ -2046,7 +2046,7 @@ namespace OTTLabs.UIBuilder.Editor
                             var it = screen.interactables[idx];
                             if (it == null) continue;
 
-                            // New schema: keep options aligned (safe even if editor changed type elsewhere)
+                            // Keep options aligned (safe even if editor changed type elsewhere)
                             it.EnsureOptionsType();
 
                             bool isSel = idx == selectedInteractableIndex && activeKind == ActiveKind.Interactable;
@@ -2104,7 +2104,7 @@ namespace OTTLabs.UIBuilder.Editor
                                     }
                                 }
 
-                                // Only buttons use "value" in the base struct (as requested)
+                                // Only buttons use "value" in the base struct
                                 if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Button)
                                 {
                                     it.value = EditorGUILayout.TextField("Value", it.value);
@@ -2648,7 +2648,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                         scribanTemplate = it.scribanTemplate
                     };
 
-                    // New schema: clone type-specific options (SerializeReference-safe)
+                    // Clone type-specific options (SerializeReference-safe)
                     cloned.options = CloneInteractableOptions(it.options);
                     cloned.EnsureOptionsType();
 

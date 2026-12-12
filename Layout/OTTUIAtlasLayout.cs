@@ -230,7 +230,7 @@ namespace OTTLabs.UIBuilder
         public bool enabled = true;
         public bool locked = false;
     
-        // [x] NEW: type-specific settings payload
+        // Type-specific settings payload
         [SerializeReference] public InteractableOptions options;
     
         // Optional helper to keep options in sync (call from your editor tooling when type changes)

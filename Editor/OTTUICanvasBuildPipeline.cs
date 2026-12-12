@@ -674,7 +674,7 @@ namespace OTTLabs.UIBuilder.Editor
                         if (output.placeholder != null) output.placeholder.raycastTarget = false;
 
                         // Clicks pass through (1.2.0): at runtime TMP_InputField creates Text Area/Caret, a raycast target
-                        // over the whole text that no edit-mode setting reaches, and it swallowed the clicks meant for the
+                        // over the whole text that no edit-mode setting reaches, which would swallow the clicks meant for the
                         // button under the field. A CanvasGroup that blocks no raycasts covers the field and its children.
                         var outPassOpts = it.layoutSource?.options as OTTUIAtlasLayout.TMPOutputFieldOptions;
                         SetBlocksRaycasts(outT.gameObject, outPassOpts != null && outPassOpts.blockRaycasts);
@@ -1308,7 +1308,7 @@ namespace OTTLabs.UIBuilder.Editor
         private static void ApplyTmpTextSettings(object settings, TMP_Text text, bool logVerbose)
         {
             if (settings == null || text == null) return; 
-            // PATCH: use *more names* and handle common "m_*" / backing-field layouts.
+            // Try several member names, including common "m_*" / backing-field layouts.
             TryCopyObjectAny(settings, text, "fontAsset", "m_fontAsset", "m_FontAsset", "<fontAsset>k__BackingField", "font", "m_font");
             TryCopyObjectAny(settings, text, "materialPreset", "fontMaterial", "m_fontMaterial", "m_FontMaterial");
             // No material preset: make sure the component carries the font asset's own material, a freshly

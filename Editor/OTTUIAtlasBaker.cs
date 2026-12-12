@@ -2400,7 +2400,7 @@ namespace OTTLabs.UIBuilder.Editor
 
             // Everything below is created inside the try so that a TMP exception during setup
             // (font/material problems surface in AddComponent, the font setter or ForceMeshUpdate)
-            // can never leak the HideAndDontSave helpers again.
+            // can never leak the HideAndDontSave helpers.
             RenderTexture rt = null;
             GameObject camGo = null, canvasGo = null, textGo = null;
             Camera cam = null;
@@ -2450,7 +2450,7 @@ namespace OTTLabs.UIBuilder.Editor
                 canvas.worldCamera = cam;
                 canvas.pixelPerfect = false; // pixelPerfect can snap to non-integer positions causing fringing
 
-                // IMPORTANT: default is ~100, which was outside your old far clip (10)
+                // IMPORTANT: the default is ~100; a fixed 1 keeps the canvas close and well inside the clip range
                 canvas.planeDistance = 1f;
 
                 // Force a predictable pixel size.
