@@ -371,6 +371,7 @@ OTT UI Builder/
 
 ## History
 
+- **1.2.1** - Comments describe the code only. No change in behaviour.
 - **1.2.0** - `UrlInputField` interactable type: a VRChat `VRCUrlInputField` with legacy uGUI text and placeholder
   (`UrlInputFieldOptions`: trigger flags, character limit, placeholder, font, text and placeholder colours, font size and
   padding in atlas pixels, background, caret and selection colours). The selected triggers call `_u_<method>` through
