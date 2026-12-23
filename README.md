@@ -46,7 +46,7 @@ Distributed as a VPM package (`de.ott-labs.ott-ui-builder`). Add one of these li
 3. **Design the screens** in the *Editor* tab: add screens, add frames to each screen (one atlas rect per frame), stack layers (texture, sprite, text, colour fill) inside the frames, and place interactables (buttons, input fields, output fields, scroll areas, sliders) in the right-hand pane.
 4. **Add the scene component:** select the GameObject that owns the screen quad and either press *Add to Selected* in the *Builder & Settings* tab or use `Add Component -> OTT Labs -> UI Builder -> Canvas Builder (Scene Reference)`. Assign `renderQuadRenderer`, `canvasRoot` and `targetScreenController`; the window creates a `ScreenController` child and attaches the generated script once it exists.
 5. **Configure generation** in the *Builder & Settings* tab: output folder, base name, the main / screen / application / connection templates, the per-type interactable templates, `generateScript`, namespace, sync mode and execution order.
-6. **Bake and build:** tick *Bake & Attach Udon Script*, *Bake Texture* and *Build Canvas & Bake Udon Script values* and press **Build** (or **Bake All** in the toolbar). UdonSharp recompiles the generated controller automatically.
+6. **Bake and build:** tick *Bake & Attach Udon Script*, *Bake Texture* and *Build Canvas & Bake Udon Script values* and press **Build** (or **Bake All** in the toolbar). When the script is new or has changed, the window waits until Unity has compiled it and then attaches it and builds the canvas by itself.
 
 ### Packaged layouts are read-only
 
@@ -204,7 +204,7 @@ The canvas builder and the baker bind to the generated controller by **name**. A
 | `_allFrameUVRects` | `Vector4[]` | canvas builder | UV rect of every enabled frame, all screens concatenated |
 | `_screenFrameOffsets` | `int[]` | canvas builder | Start index of each screen's frames in `_allFrameUVRects` |
 | `_screenNames` | `string[]` | canvas builder | Screen names, used to ignore input from an inactive screen |
-| `mqttManager`, `connectionId`, `mqttTopicPrefix` | any / `int` / `string` | layout window from `OTTUICanvasBuilder` | Optional bindings, matched case-insensitively by field name; skipped when the controller has no such field |
+| `mqttManager`, `connectionId`, `mqttTopicPrefix` | any / `int` / `string` | layout window from `OTTUICanvasBuilder` | Optional bindings, matched case-insensitively by field name; skipped when the controller has no such field. A binding set on the builder in the scene replaces the value of the controller (with a line in the Console); one that only comes from the builder's prefab fills an empty field |
 | `_u_NavigateByMQTTState(string)` | private method | baker (`partials.Methods.MQTTNav`) | Maps `Frame.mqttState` values to `SetActiveByIndex(<screen>ScreenIndex, <frame>FrameIndex)` |
 
 `<Screen>`, `<Name>` and `<Value>` are the sanitized display names; `<field>` is `Screen.fieldName` / `Frame.fieldName` or the camel-cased display name.
@@ -293,13 +293,14 @@ Every enabled frame with a non-empty `mqttState` contributes `case "<state>": Se
 
 | Field | Description |
 |---|---|
-| `mqttManager`, `connectionId`, `mqttTopicPrefix` | Optional controller bindings; copied into fields of the same name on the controller when present. `connectionId` -1 and an empty prefix mean unset. |
+| `mqttManager`, `connectionId`, `mqttTopicPrefix` | Optional controller bindings; copied into fields of the same name on the controller when present. `connectionId` -1 and an empty prefix mean unset: the controller keeps its own value. |
 | `atlasLayout` | The layout asset. Typed `ScriptableObject` on purpose: the layout assembly is editor-only and the scene component must compile on all platforms. |
 | `renderQuadRenderer` | Renderer of the screen quad; placement reference for the canvas and target of `renderQuadMaterial`. |
 | `targetScreenController` | The generated controller (an `UdonBehaviour` in VRChat, kept as `Component` to avoid SDK references). |
 | `canvasRoot` | Root for the generated world-space canvas. Empty = the builder looks for a child named `UICanvasRoot` (or the legacy `VRPhoneCanvasRoot`) under the render quad and creates `UICanvasRoot` if neither exists. |
 | `canvasForwardOffsetMeters` | Offset in front of the quad to avoid z-fighting (default -0.0015). |
 | `uiUnitsPerMeter` | Canvas scale (default 1000). |
+| `scaleWithObject` | Off (default): `uiUnitsPerMeter` applies at every scale, so on a scaled object the texts keep their size in metres. On: the UI grows and shrinks with the object that carries the builder. Use it for props whose layout is made at scale 1, and not on an object whose scale is the size of its quad. |
 | `deleteOrphans` | Remove children under each screen group that are no longer in the layout. |
 
 The component is destroyed by `OTTUICanvasBuilderStripper` in every build, so nothing it references leaks into the uploaded world.
@@ -316,7 +317,7 @@ The OTT Labs MCP package drives the builder through reflection and binds these m
 | `OTTLabs.UIBuilder.Editor.OTTUICanvasBuildPipeline` | `Build(OTTUICanvasBuilder, bool logVerbose)` and the 8-parameter `Build(OTTUIAtlasLayout, Renderer, Transform, Component, float, float, bool, bool)` |
 | `OTTLabs.UIBuilder.Editor.OTTUIAtlasLayoutWindow` | `static Open()`, `SelectSceneRef(OTTUICanvasBuilder)`, private field `layout` |
 | `OTTLabs.UIBuilder.OTTUIAtlasLayout` | Every public field name, nested type name (`Screen`, `Frame`, `Layer`, `Interactable`, the `*Options` classes), enum and enum member; `Interactable.EnsureOptionsType()` |
-| `OTTLabs.UIBuilder.OTTUICanvasBuilder` | Field names `mqttManager`, `connectionId`, `mqttTopicPrefix`, `atlasLayout`, `renderQuadRenderer`, `targetScreenController`, `canvasRoot`, `canvasForwardOffsetMeters`, `uiUnitsPerMeter`, `deleteOrphans` |
+| `OTTLabs.UIBuilder.OTTUICanvasBuilder` | Field names `mqttManager`, `connectionId`, `mqttTopicPrefix`, `atlasLayout`, `renderQuadRenderer`, `targetScreenController`, `canvasRoot`, `canvasForwardOffsetMeters`, `uiUnitsPerMeter`, `scaleWithObject`, `deleteOrphans` |
 
 Layout assets are found with `AssetDatabase.FindAssets("t:OTTUIAtlasLayout")`; the same query works from any editor script.
 
@@ -371,6 +372,11 @@ OTT UI Builder/
 
 ## History
 
+- **1.3.0** - **Build** and **Bake All** finish in one go: when the generated script is new or has changed, attaching it and
+  building the canvas wait for the compile and then run by themselves. Before a first compile the build ended with "Could not
+  resolve controller script type". Bindings set on the Canvas Builder in the scene (UdonMQTT Manager, connection ID, topic
+  prefix) replace the controller's values, with a line in the Console; a binding that only comes from the builder's prefab
+  still fills empty fields only. New option `scaleWithObject`: the UI scales with the builder's object (off by default).
 - **1.2.1** - Comments describe the code only. No change in behaviour.
 - **1.2.0** - `UrlInputField` interactable type: a VRChat `VRCUrlInputField` with legacy uGUI text and placeholder
   (`UrlInputFieldOptions`: trigger flags, character limit, placeholder, font, text and placeholder colours, font size and

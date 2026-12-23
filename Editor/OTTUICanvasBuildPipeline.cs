@@ -193,7 +193,7 @@ namespace OTTLabs.UIBuilder.Editor
                     b.canvasRoot,
                     b.targetScreenController,
                     b.canvasForwardOffsetMeters,
-                    b.uiUnitsPerMeter,
+                    b.EffectiveUnitsPerMeter,
                     b.deleteOrphans,
                     logVerbose);
             }

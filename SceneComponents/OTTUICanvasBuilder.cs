@@ -44,8 +44,23 @@ namespace OTTLabs.UIBuilder
         [Tooltip("UI units per meter. Typical: 1000 (so 1000 UI units = 1m).")]
         public float uiUnitsPerMeter = 1000f;
 
+        [Tooltip("The UI grows and shrinks with the scale of this object, so its texts keep their size relative to the screen. Off: UI Units Per Meter applies at every scale.")]
+        public bool scaleWithObject;
+
         [Header("Hierarchy")]
         [Tooltip("Delete children under each screen group that are not in the layout anymore")]
         public bool deleteOrphans = true;
+
+        /// <summary>UI units per meter in the world, with the scale of this object taken into account.</summary>
+        public float EffectiveUnitsPerMeter
+        {
+            get
+            {
+                if (!scaleWithObject) return uiUnitsPerMeter;
+                Vector3 s = transform.lossyScale;
+                float scale = (Mathf.Abs(s.x) + Mathf.Abs(s.y) + Mathf.Abs(s.z)) / 3f;
+                return scale > 1e-6f ? uiUnitsPerMeter / scale : uiUnitsPerMeter;
+            }
+        }
     }
 }

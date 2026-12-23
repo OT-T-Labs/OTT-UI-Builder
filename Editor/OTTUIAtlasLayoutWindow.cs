@@ -27,6 +27,8 @@ namespace OTTLabs.UIBuilder.Editor
         private const string PrefKey_DoBakeScript         = "OTTLabs.UIBuilder.DoBakeScript";
         private const string PrefKey_DoBakeTexture       = "OTTLabs.UIBuilder.DoBakeTexture";
         private const string PrefKey_DoBuildCanvas       = "OTTLabs.UIBuilder.DoBuildCanvas";
+        private const string StateKey_BuildPending       = "OTTLabs.UIBuilder.BuildPending";
+        private const string StateKey_PendingCanvas      = "OTTLabs.UIBuilder.BuildPendingCanvas";
 
         private bool _builderPrefsLoaded;
         private OTTUICanvasBuilder _sceneRef;
@@ -162,7 +164,7 @@ namespace OTTLabs.UIBuilder.Editor
             Component added = AddUdonSharpComponent(controllerChild.gameObject, scriptType);
             if (added != null)
             {
-                LinkControllerReferences(added, _sceneRef.renderQuadRenderer, _sceneRef.canvasRoot, _sceneRef.mqttManager, _sceneRef.connectionId, _sceneRef.mqttTopicPrefix);
+                LinkControllerReferences(added, _sceneRef);
                 Undo.RecordObject(_sceneRef, "Assign Screen Controller");
                 _sceneRef.targetScreenController = NormalizeToUdonBehaviour(added);
                 EditorUtility.SetDirty(_sceneRef);
@@ -213,8 +215,7 @@ namespace OTTLabs.UIBuilder.Editor
             if (existing == null) { Debug.LogError(LogTag + " Failed to add controller script."); return; }
 
             // Always re-link references (handles both new and existing controllers).
-            LinkControllerReferences(existing, _sceneRef.renderQuadRenderer, _sceneRef.canvasRoot,
-                _sceneRef.mqttManager, _sceneRef.connectionId, _sceneRef.mqttTopicPrefix);
+            LinkControllerReferences(existing, _sceneRef);
 
             TryForceUdonBehaviourGeneration(existing);
 
@@ -243,15 +244,22 @@ namespace OTTLabs.UIBuilder.Editor
             };
         }
 
-        private static void LinkControllerReferences(Component controller, Renderer renderer, Transform canvasRoot, Component mqttManager = null, int connectionId = -1, string mqttTopicPrefix = null)
+        /// <summary>
+        /// Copies the builder's scene references into the controller. The renderer and the canvas only fill empty
+        /// fields. The controller bindings (UdonMQTT Manager, connection ID, topic prefix) replace what the controller
+        /// has when they are set in this scene; a binding the builder merely brings along from its prefab fills an
+        /// empty field only, so a value changed on the controller of a prefab instance stays.
+        /// </summary>
+        private static void LinkControllerReferences(Component controller, OTTUICanvasBuilder builder)
         {
-            if (controller == null) return;
+            if (controller == null || builder == null) return;
 
+            Renderer renderer = builder.renderQuadRenderer;
             Canvas canvas = null;
-            if (canvasRoot != null)
+            if (builder.canvasRoot != null)
             {
-                canvas = canvasRoot.GetComponent<Canvas>();
-                if (canvas == null) canvas = canvasRoot.GetComponentInChildren<Canvas>(true);
+                canvas = builder.canvasRoot.GetComponent<Canvas>();
+                if (canvas == null) canvas = builder.canvasRoot.GetComponentInChildren<Canvas>(true);
             }
 
             // UdonBehaviour is a wrapper -- its own GetFields() returns none of the UdonSharp
@@ -263,12 +271,14 @@ namespace OTTLabs.UIBuilder.Editor
             Component reflectTarget = controller;
             if (udonSharpBase != null && !udonSharpBase.IsAssignableFrom(controller.GetType()))
             {
-                var proxy = controller.GetComponents<Component>().FirstOrDefault(c => udonSharpBase.IsAssignableFrom(c.GetType()));
+                var proxy = controller.GetComponents<Component>().FirstOrDefault(c => c != null && udonSharpBase.IsAssignableFrom(c.GetType()));
                 if (proxy != null) reflectTarget = proxy;
             }
 
             var so = new SerializedObject(reflectTarget);
-            bool changed = false;
+            var builderSo = new SerializedObject(builder);
+            bool isInstance = PrefabUtility.IsPartOfPrefabInstance(builder);
+            bool SetInScene(string builderField) => !isInstance || builderSo.FindProperty(builderField).prefabOverride;
 
             var flags = System.Reflection.BindingFlags.Instance
                       | System.Reflection.BindingFlags.Public
@@ -276,68 +286,60 @@ namespace OTTLabs.UIBuilder.Editor
 
             foreach (var field in reflectTarget.GetType().GetFields(flags))
             {
+                var prop = so.FindProperty(field.Name);
+                if (prop == null) continue;
+
                 if (renderer != null && typeof(Renderer).IsAssignableFrom(field.FieldType))
                 {
-                    var prop = so.FindProperty(field.Name);
-                    if (prop != null && prop.objectReferenceValue == null)
-                    {
-                        prop.objectReferenceValue = renderer;
-                        changed = true;
-                        renderer = null; // link first match only
-                    }
+                    if (prop.objectReferenceValue != null) continue;
+                    prop.objectReferenceValue = renderer;
+                    renderer = null; // link first match only
                 }
                 else if (canvas != null && field.FieldType == typeof(Canvas))
                 {
-                    var prop = so.FindProperty(field.Name);
-                    if (prop != null && prop.objectReferenceValue == null)
-                    {
-                        prop.objectReferenceValue = canvas;
-                        changed = true;
-                        canvas = null; // link first match only
-                    }
+                    if (prop.objectReferenceValue != null) continue;
+                    prop.objectReferenceValue = canvas;
+                    canvas = null; // link first match only
                 }
-                else if (mqttManager != null && field.Name.Equals("mqttManager", StringComparison.OrdinalIgnoreCase))
+                else if (builder.mqttManager != null && prop.propertyType == SerializedPropertyType.ObjectReference
+                         && field.Name.Equals("mqttManager", StringComparison.OrdinalIgnoreCase))
                 {
-                    var prop = so.FindProperty(field.Name);
-                    if (prop != null && prop.objectReferenceValue == null)
+                    // If the stored component type doesn't match the field type, try the
+                    // companion component on the same GameObject (e.g. UdonBehaviour vs UdonSharpBehaviour).
+                    Component value = builder.mqttManager;
+                    if (!field.FieldType.IsInstanceOfType(value))
                     {
-                        // If the stored component type doesn't match the field type, try the
-                        // companion component on the same GameObject (e.g. UdonBehaviour vs UdonSharpBehaviour).
-                        Component valueToAssign = mqttManager;
-                        if (!field.FieldType.IsAssignableFrom(mqttManager.GetType()))
-                        {
-                            var companion = mqttManager.gameObject.GetComponent(field.FieldType);
-                            if (companion != null) valueToAssign = companion;
-                        }
-                        prop.objectReferenceValue = valueToAssign;
-                        changed = true;
-                        mqttManager = null; // link first match only
+                        var companion = value.gameObject.GetComponent(field.FieldType);
+                        if (companion != null) value = companion;
                     }
+                    var old = prop.objectReferenceValue;
+                    if (old == value || (old != null && !SetInScene(nameof(OTTUICanvasBuilder.mqttManager)))) continue;
+                    prop.objectReferenceValue = value;
+                    if (old != null) LogBinding(reflectTarget, field.Name, old.name, value.name);
                 }
-                else if (connectionId != -1 && field.Name.Equals("connectionId", StringComparison.OrdinalIgnoreCase) && field.FieldType == typeof(int))
+                else if (builder.connectionId != -1 && field.FieldType == typeof(int)
+                         && field.Name.Equals("connectionId", StringComparison.OrdinalIgnoreCase))
                 {
-                    var prop = so.FindProperty(field.Name);
-                    if (prop != null && prop.intValue == -1)
-                    {
-                        prop.intValue = connectionId;
-                        changed = true;
-                        connectionId = -1;
-                    }
+                    int old = prop.intValue;
+                    if (old == builder.connectionId || (old != -1 && !SetInScene(nameof(OTTUICanvasBuilder.connectionId)))) continue;
+                    prop.intValue = builder.connectionId;
+                    if (old != -1) LogBinding(reflectTarget, field.Name, old.ToString(), builder.connectionId.ToString());
                 }
-                else if (!string.IsNullOrEmpty(mqttTopicPrefix) && field.Name.Equals("mqttTopicPrefix", StringComparison.OrdinalIgnoreCase) && field.FieldType == typeof(string))
+                else if (!string.IsNullOrEmpty(builder.mqttTopicPrefix) && field.FieldType == typeof(string)
+                         && field.Name.Equals("mqttTopicPrefix", StringComparison.OrdinalIgnoreCase))
                 {
-                    var prop = so.FindProperty(field.Name);
-                    if (prop != null && string.IsNullOrEmpty(prop.stringValue))
-                    {
-                        prop.stringValue = mqttTopicPrefix;
-                        changed = true;
-                        mqttTopicPrefix = null;
-                    }
+                    string old = prop.stringValue;
+                    if (old == builder.mqttTopicPrefix || (!string.IsNullOrEmpty(old) && !SetInScene(nameof(OTTUICanvasBuilder.mqttTopicPrefix)))) continue;
+                    prop.stringValue = builder.mqttTopicPrefix;
+                    if (!string.IsNullOrEmpty(old)) LogBinding(reflectTarget, field.Name, old, builder.mqttTopicPrefix);
                 }
             }
 
-            if (changed) so.ApplyModifiedPropertiesWithoutUndo();
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        private static void LogBinding(Component controller, string field, string from, string to) =>
+            Debug.Log($"{LogTag} {controller.name}: {field} is now '{to}' (was '{from}'), as set on the Canvas Builder.", controller);
 
         private static MonoScript ResolveMainScript(OTTUIAtlasLayout l)
         {
@@ -353,6 +355,78 @@ namespace OTTLabs.UIBuilder.Editor
 
             var assetPath = folderPath.TrimEnd('/') + "/" + fileName;
             return AssetDatabase.LoadAssetAtPath<MonoScript>(assetPath);
+        }
+
+        /// <summary>
+        /// Runs the chosen build steps. A generated script has to be compiled before it can be attached and before the
+        /// canvas can fill its fields, so when it is new or changed, those steps wait for the domain reload.
+        /// </summary>
+        private void RunBuild(bool bakeScript, bool bakeTexture, bool buildCanvas)
+        {
+            SessionState.EraseBool(StateKey_BuildPending);
+            AssetDatabase.SaveAssetIfDirty(layout);
+            var outPath = AssetDatabase.GetAssetPath(layout.outputFolder);
+            bool compile = false;
+
+            if (bakeScript)
+            {
+                var before = ScriptText();
+                OTTUIAtlasBaker.BakeScript(layout, outPath, bakeBaseName);
+                var after = ScriptText();
+                compile = after != null && (after != before || ResolveMainScript(layout).GetClass() == null);
+                Debug.Log(LogTag + " Generated Udon script.");
+            }
+            if (bakeTexture)
+            {
+                OTTUIAtlasBaker.BakeTexture(layout, outPath, bakeBaseName, out var png);
+                if (png) layout.existingAtlasPreview = png;
+                Debug.Log($"{LogTag} Baked texture: {png}");
+            }
+
+            if (compile && _sceneRef != null)
+            {
+                SaveBuilderPrefs();
+                SessionState.SetBool(StateKey_BuildPending, true);
+                SessionState.SetBool(StateKey_PendingCanvas, buildCanvas);
+                Debug.Log(LogTag + (buildCanvas
+                    ? " The controller is attached and the canvas is built as soon as Unity has compiled the script."
+                    : " The controller is attached as soon as Unity has compiled the script."));
+                AssetDatabase.Refresh();
+                return;
+            }
+            FinishBuild(bakeScript, buildCanvas);
+        }
+
+        private void FinishBuild(bool attach, bool buildCanvas)
+        {
+            if (attach) AttachControllerScript();
+            if (buildCanvas) RunCanvasBuilder();
+        }
+
+        /// <summary>Continues a build that waited for the generated script. Runs after every domain reload.</summary>
+        private void ResumeBuild()
+        {
+            if (this == null || !SessionState.GetBool(StateKey_BuildPending, false)) return;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                EditorApplication.delayCall += ResumeBuild;
+                return;
+            }
+            SessionState.EraseBool(StateKey_BuildPending);
+            LoadBuilderPrefs();
+            if (_sceneRef == null || layout == null)
+            {
+                Debug.LogWarning(LogTag + " The screen or the layout of the waiting build is gone. Select the Canvas Builder and press Build again.");
+                return;
+            }
+            FinishBuild(true, SessionState.GetBool(StateKey_PendingCanvas, false));
+            Repaint();
+        }
+
+        private string ScriptText()
+        {
+            var path = AssetDatabase.GetAssetPath(ResolveMainScript(layout));
+            return string.IsNullOrEmpty(path) ? null : System.IO.File.ReadAllText(path);
         }
 
         private void RunCanvasBuilder()
@@ -402,7 +476,7 @@ namespace OTTLabs.UIBuilder.Editor
             }
 
             // Always re-link references on the controller (handles already-existing controllers).
-            LinkControllerReferences(_sceneRef.targetScreenController, _sceneRef.renderQuadRenderer, _sceneRef.canvasRoot, _sceneRef.mqttManager, _sceneRef.connectionId, _sceneRef.mqttTopicPrefix);
+            LinkControllerReferences(_sceneRef.targetScreenController, _sceneRef);
 
             // Capture GO before build: the builder may swap Transform->RectTransform on the
             // canvas root, which destroys the Transform component and invalidates the stored ref.
@@ -417,7 +491,7 @@ namespace OTTLabs.UIBuilder.Editor
                     _sceneRef.canvasRoot,
                     _sceneRef.targetScreenController,
                     _sceneRef.canvasForwardOffsetMeters,
-                    _sceneRef.uiUnitsPerMeter,
+                    _sceneRef.EffectiveUnitsPerMeter,
                     _sceneRef.deleteOrphans,
                     _cbLogVerbose
                 );
@@ -621,6 +695,7 @@ namespace OTTLabs.UIBuilder.Editor
         private void OnEnable()
         {
             EditorApplication.update += OnEditorUpdate;
+            EditorApplication.delayCall += ResumeBuild;
         }
 
         private void OnDisable()
@@ -709,16 +784,9 @@ namespace OTTLabs.UIBuilder.Editor
                     string bakeAllTooltip = isLayoutReadOnly ? "Checkout atlas to Assets/ first (see Settings tab)." : hasOutputFolder ? "Bake atlas texture, generate & attach Udon script, then rebuild canvas." : "Set Output Folder in Builder & Settings first.";
                     if (GUILayout.Button(new GUIContent("Bake All", bakeAllTooltip), EditorStyles.toolbarButton, GUILayout.Width(65)))
                     {
-                        AssetDatabase.SaveAssetIfDirty(layout);
-                        var outPath = AssetDatabase.GetAssetPath(layout.outputFolder);
-                        OTTUIAtlasBaker.BakeScript(layout, outPath, bakeBaseName);
-                        AttachControllerScript();
-                        OTTUIAtlasBaker.BakeTexture(layout, outPath, bakeBaseName, out var png);
-                        if (png) layout.existingAtlasPreview = png;
-                        if (CanBuildCanvas())
-                            RunCanvasBuilder();
-                        else
+                        if (!CanBuildCanvas())
                             Debug.LogWarning(LogTag + " Bake All: skipped canvas rebuild -- scene references are incomplete.");
+                        RunBuild(true, true, CanBuildCanvas());
                     }
                 }
 
@@ -1022,6 +1090,9 @@ namespace OTTLabs.UIBuilder.Editor
                     _cbLogVerbose = EditorGUILayout.ToggleLeft("Verbose Log", _cbLogVerbose);
                     _sceneRef.canvasForwardOffsetMeters = EditorGUILayout.FloatField("Canvas Forward Offset (m)", _sceneRef.canvasForwardOffsetMeters);
                     _sceneRef.uiUnitsPerMeter = EditorGUILayout.FloatField("UI Units Per Meter", _sceneRef.uiUnitsPerMeter);
+                    _sceneRef.scaleWithObject = EditorGUILayout.Toggle(
+                        new GUIContent("Scale With Object", "The UI grows and shrinks with the scale of the Canvas Builder's object. Off: UI Units Per Meter applies at every scale."),
+                        _sceneRef.scaleWithObject);
                     _sceneRef.deleteOrphans = EditorGUILayout.Toggle("Delete Orphans", _sceneRef.deleteOrphans);
 
                     if (change.changed)
@@ -1118,21 +1189,7 @@ namespace OTTLabs.UIBuilder.Editor
                 {
                     if (GUILayout.Button("Build", GUILayout.Height(32)))
                     {
-                        AssetDatabase.SaveAssetIfDirty(layout);
-                        if (_doBakeScript)
-                        {
-                            OTTUIAtlasBaker.BakeScript(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName);
-                            AttachControllerScript();
-                            Debug.Log(LogTag + " Generated Udon script.");
-                        }
-                        if (_doBakeTexture)
-                        {
-                            OTTUIAtlasBaker.BakeTexture(layout, AssetDatabase.GetAssetPath(layout.outputFolder), bakeBaseName, out var png);
-                            if (png) layout.existingAtlasPreview = png;
-                            Debug.Log($"{LogTag} Baked texture: {png}");
-                        }
-                        if (_doBuildCanvas)
-                            RunCanvasBuilder();
+                        RunBuild(_doBakeScript, _doBakeTexture, _doBuildCanvas);
                     }
                 }
 
@@ -1149,6 +1206,8 @@ namespace OTTLabs.UIBuilder.Editor
                 }
             }
 
+            if (SessionState.GetBool(StateKey_BuildPending, false))
+                EditorGUILayout.HelpBox("The build continues by itself when Unity has compiled the new script. If nothing happens, check the Console for compile errors.", MessageType.Info);
             if (bakeBlocked)
                 EditorGUILayout.HelpBox("Output Folder must be set to bake the atlas.", MessageType.Warning);
             if (canvasBlocked)
