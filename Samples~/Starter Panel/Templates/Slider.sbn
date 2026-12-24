@@ -1,0 +1,8 @@
+// Slider: hands every new value to the application.
+//[FIELDS]
+        [SerializeField] private UnityEngine.UI.Slider {{ model.method_name }}_Slider;
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    _u_OnSlider("{{ model.name }}", {{ model.method_name }}_Slider.value);
+}

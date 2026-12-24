@@ -1,0 +1,3 @@
+// Output field: text that the application writes at runtime.
+//[FIELDS]
+        [SerializeField] private TMP_InputField {{ model.method_name }}_Field;

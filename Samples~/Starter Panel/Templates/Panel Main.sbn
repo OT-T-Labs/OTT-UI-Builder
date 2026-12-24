@@ -1,0 +1,78 @@
+// Main template of the starter panel: the part that every panel needs. It shows one frame of one screen, keeps the hit
+// areas of the other screens off and brightens a pressed button. What the panel does is in the application template.
+using TMPro;
+using UdonSharp;
+using UnityEngine;
+using VRC.SDK3.Components;
+using VRC.SDKBase;
+{{ partials.Imports.Application }}
+
+namespace {{ namespace }}
+{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.{{ sync_mode }})]
+    [DefaultExecutionOrder({{ execution_order }})]
+    public class {{ class_name }} : UdonSharpBehaviour
+    {
+{{ partials.Fields.Application }}
+
+        [Header("Filled in by the Canvas Builder")]
+        [SerializeField] private Renderer screenRenderer;
+        [SerializeField] private GameObject[] _screenGroups;
+        [SerializeField] private Vector4[] _allFrameUVRects;
+        [SerializeField] private int[] _screenFrameOffsets;
+        [SerializeField] private string[] _screenNames;
+{{ partials.Fields.Screen }}
+{{ partials.Fields.InputField }}
+{{ partials.Fields.OutputField }}
+{{ partials.Fields.UrlInputField }}
+{{ partials.Fields.Slider }}
+
+        private MaterialPropertyBlock _block;
+        private int _screen = -1;
+        private int _frame = -1;
+        private int _flashes;
+
+        private void Start()
+        {
+            SetActiveByIndex(0, 0);
+            {{ if partials.Methods.Application }}_u_OnStart();{{ end }}
+        }
+
+        private void SetActiveByIndex(int screen, int frame)
+        {
+            if (screen < 0 || frame < 0) return;    // -1: the canvas is not built yet, or the entry is off in the layout
+            if (_block == null) _block = new MaterialPropertyBlock();
+            _screen = screen;
+            _frame = frame;
+            for (int i = 0; i < _screenGroups.Length; i++) _screenGroups[i].SetActive(i == screen);
+            Vector4 uv = _allFrameUVRects[_screenFrameOffsets[screen] + frame];    // x, y, width, height
+            _block.SetVector("_MainTex_ST", new Vector4(uv.z, uv.w, uv.x, uv.y));
+            screenRenderer.SetPropertyBlock(_block);
+        }
+
+        private void {{ api.flash_button }}(float xMin, float yMin, float xMax, float yMax)
+        {
+            _flashes++;
+            _block.SetVector("_PressedRect", new Vector4(xMin, yMin, xMax, yMax));
+            screenRenderer.SetPropertyBlock(_block);
+            SendCustomEventDelayedSeconds(nameof(_u_EndFlash), 0.15f);
+        }
+
+        public void _u_EndFlash()
+        {
+            if (--_flashes > 0) return;
+            _block.SetVector("_PressedRect", Vector4.zero);
+            screenRenderer.SetPropertyBlock(_block);
+        }
+
+{{ partials.Methods.Application }}
+
+{{ partials.Methods.Button }}
+
+{{ partials.Methods.InputField }}
+
+{{ partials.Methods.UrlInputField }}
+
+{{ partials.Methods.Slider }}
+    }
+}

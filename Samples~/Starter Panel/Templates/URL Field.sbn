@@ -1,0 +1,8 @@
+// URL field: hands the link that a player typed or pasted to the application.
+//[FIELDS]
+        [SerializeField] private VRCUrlInputField {{ model.method_name }}_Field;
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    _u_OnUrl("{{ model.name }}", {{ model.method_name }}_Field.GetUrl());
+}

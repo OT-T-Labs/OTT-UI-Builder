@@ -1,0 +1,3093 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3035995a3de1c3b4b9135b5ff2a26fcc, type: 3}
+  m_Name: Lamp Panel
+  m_EditorClassIdentifier: 
+  sourceLayoutGuid: 
+  atlasWidth: 2048
+  atlasHeight: 2048
+  atlasBaseName: 
+  existingAtlasPreview: {fileID: 2800000, guid: a02661069e5a6a04f86986dd78081f72,
+    type: 3}
+  mainScriptFileName: LampPanel
+  outputFolder: {fileID: 102900000, guid: 5e3ca82199246b54db374b6e4f1a98e7, type: 3}
+  mainScriptOutputFolder: {fileID: 102900000, guid: 5e3ca82199246b54db374b6e4f1a98e7,
+    type: 3}
+  canonicalScriptGuid: 
+  canonicalProgramAssetGuid: 2606c55a82e04a74b22530b8af72abea
+  generateScript: 1
+  mainScribanTemplate: {fileID: -7078847062007156726, guid: ed85b7cfdbc80fa4cbda10c5feba9c81,
+    type: 3}
+  screenScribanTemplate: {fileID: -7078847062007156726, guid: 3dd42f8132c82ba4399346568d2b797b,
+    type: 3}
+  applicationScribanTemplate: {fileID: -7078847062007156726, guid: 3343f9ba062c6ed4eb394259e31068d8,
+    type: 3}
+  connectionScribanTemplate: {fileID: 0}
+  scriptNamespace: StarterPanel
+  syncMode: Manual
+  executionOrder: 100
+  buttonScribanTemplate: {fileID: -7078847062007156726, guid: fd433da48a2a9ca408fee6bd239ec7f4,
+    type: 3}
+  inputFieldScribanTemplate: {fileID: -7078847062007156726, guid: 5989b75ea2de45347a56d3e304940d70,
+    type: 3}
+  outputFieldScribanTemplate: {fileID: -7078847062007156726, guid: 72fecd52c775ca54aa6f72a65fa8dfe7,
+    type: 3}
+  scrollVerticalScribanTemplate: {fileID: 0}
+  scrollHorizontalScribanTemplate: {fileID: 0}
+  sliderScribanTemplate: {fileID: -7078847062007156726, guid: 06fc719f9d207d84ab83e5b8f4c4fa6c,
+    type: 3}
+  urlInputFieldScribanTemplate: {fileID: -7078847062007156726, guid: 2f0d8eb1021daf54e84576b476a4a28b,
+    type: 3}
+  renderQuadMaterial: {fileID: 2100000, guid: addc581e987d8724f9fdd17e7b8af6fe, type: 2}
+  snapToGrid: 1
+  gridSize: 8
+  screens:
+  - name: Main
+    scribanTemplate: {fileID: 0}
+    fieldName: 
+    enabled: 1
+    frames:
+    - name: Lamp Off
+      fieldName: 
+      mqttState: 
+      enabled: 1
+      atlasRectPx:
+        x: 0
+        y: 0
+        width: 1024
+        height: 640
+      layers:
+      - name: Background
+        order: 0
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 1
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 0.13333334, g: 0.16862746, b: 0.23921569, a: 1}
+          key1: {r: 0.07058824, g: 0.09019608, b: 0.13333334, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 0
+          y: 0
+          width: 1024
+          height: 640
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Header
+        order: 1
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.050980393, g: 0.06666667, b: 0.101960786, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 0
+          y: 544
+          width: 1024
+          height: 96
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Title
+        order: 2
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Reading lamp
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 48
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 4097
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 40
+          y: 544
+          width: 640
+          height: 96
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Info Button
+        order: 3
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.16862746, g: 0.21176471, b: 0.3137255, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 864
+          y: 560
+          width: 128
+          height: 64
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Info Label
+        order: 4
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Info
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 864
+          y: 560
+          width: 128
+          height: 64
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Lamp Glow
+        order: 5
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 1
+        gradientDirection: 4
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 0.22745098, g: 0.27058825, b: 0.3764706, a: 0.25}
+          key1: {r: 0.22745098, g: 0.27058825, b: 0.3764706, a: 0}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 16
+          y: 88
+          width: 432
+          height: 432
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Lamp
+        order: 6
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 1
+        gradientDirection: 4
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 0.3372549, g: 0.38431373, b: 0.49411765, a: 1}
+          key1: {r: 0.22745098, g: 0.27058825, b: 0.3764706, a: 1}
+          key2: {r: 0.22745098, g: 0.27058825, b: 0.3764706, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 60948
+          ctime2: 65535
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 60948
+          atime2: 65535
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 3
+          m_NumAlphaKeys: 3
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 120
+          y: 192
+          width: 224
+          height: 224
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Power Button
+        order: 7
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.23137255, g: 0.43529412, b: 0.84705883, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 344
+          width: 464
+          height: 136
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Power Label
+        order: 8
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Switch on
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 48
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 344
+          width: 464
+          height: 136
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Brightness Label
+        order: 9
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Brightness
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 34
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.6039216, g: 0.6509804, b: 0.7372549, a: 1}
+          alignment: 4097
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 240
+          width: 280
+          height: 56
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Slider Track
+        order: 10
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.050980393, g: 0.06666667, b: 0.101960786, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 176
+          width: 464
+          height: 24
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+    - name: Lamp On
+      fieldName: 
+      mqttState: 
+      enabled: 1
+      atlasRectPx:
+        x: 1024
+        y: 0
+        width: 1024
+        height: 640
+      layers:
+      - name: Background
+        order: 0
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 1
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 0.13333334, g: 0.16862746, b: 0.23921569, a: 1}
+          key1: {r: 0.07058824, g: 0.09019608, b: 0.13333334, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 0
+          y: 0
+          width: 1024
+          height: 640
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Header
+        order: 1
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.050980393, g: 0.06666667, b: 0.101960786, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 0
+          y: 544
+          width: 1024
+          height: 96
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Title
+        order: 2
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Reading lamp
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 48
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 4097
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 40
+          y: 544
+          width: 640
+          height: 96
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Info Button
+        order: 3
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.16862746, g: 0.21176471, b: 0.3137255, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 864
+          y: 560
+          width: 128
+          height: 64
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Info Label
+        order: 4
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Info
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 864
+          y: 560
+          width: 128
+          height: 64
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Lamp Glow
+        order: 5
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 1
+        gradientDirection: 4
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 0.76862746, b: 0.41960785, a: 0.55}
+          key1: {r: 1, g: 0.76862746, b: 0.41960785, a: 0}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 16
+          y: 88
+          width: 432
+          height: 432
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Lamp
+        order: 6
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 1
+        gradientDirection: 4
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 0.9647059, b: 0.8784314, a: 1}
+          key1: {r: 1, g: 0.8392157, b: 0.54901963, a: 1}
+          key2: {r: 1, g: 0.8392157, b: 0.54901963, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 60948
+          ctime2: 65535
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 60948
+          atime2: 65535
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 3
+          m_NumAlphaKeys: 3
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 120
+          y: 192
+          width: 224
+          height: 224
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Power Button
+        order: 7
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.16862746, g: 0.21176471, b: 0.3137255, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 344
+          width: 464
+          height: 136
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Power Label
+        order: 8
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Switch off
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 48
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 344
+          width: 464
+          height: 136
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Brightness Label
+        order: 9
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Brightness
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 34
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.6039216, g: 0.6509804, b: 0.7372549, a: 1}
+          alignment: 4097
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 240
+          width: 280
+          height: 56
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Slider Track
+        order: 10
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.050980393, g: 0.06666667, b: 0.101960786, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 480
+          y: 176
+          width: 464
+          height: 24
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+    interactables:
+    - name: Power
+      type: 0
+      screenName: Main
+      value: 
+      scribanTemplate: {fileID: 0}
+      rectPx:
+        x: 480
+        y: 344
+        width: 464
+        height: 136
+      enabled: 1
+      locked: 0
+      options:
+        rid: 4956772685256327286
+    - name: Info
+      type: 0
+      screenName: Main
+      value: 
+      scribanTemplate: {fileID: 0}
+      rectPx:
+        x: 864
+        y: 560
+        width: 128
+        height: 64
+      enabled: 1
+      locked: 0
+      options:
+        rid: 4956772685256327287
+    - name: Brightness
+      type: 5
+      screenName: Main
+      value: 
+      scribanTemplate: {fileID: 0}
+      rectPx:
+        x: 480
+        y: 152
+        width: 464
+        height: 72
+      enabled: 1
+      locked: 0
+      options:
+        rid: 4956772685256327288
+    - name: Percent
+      type: 2
+      screenName: Main
+      value: 
+      scribanTemplate: {fileID: 0}
+      rectPx:
+        x: 760
+        y: 240
+        width: 184
+        height: 56
+      enabled: 1
+      locked: 0
+      options:
+        rid: 4956772685256327289
+  - name: Info
+    scribanTemplate: {fileID: 0}
+    fieldName: 
+    enabled: 1
+    frames:
+    - name: Info
+      fieldName: 
+      mqttState: 
+      enabled: 1
+      atlasRectPx:
+        x: 0
+        y: 640
+        width: 1024
+        height: 640
+      layers:
+      - name: Background
+        order: 0
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 1
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 0.13333334, g: 0.16862746, b: 0.23921569, a: 1}
+          key1: {r: 0.07058824, g: 0.09019608, b: 0.13333334, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 0
+          y: 0
+          width: 1024
+          height: 640
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Header
+        order: 1
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.050980393, g: 0.06666667, b: 0.101960786, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 0
+          y: 544
+          width: 1024
+          height: 96
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Title
+        order: 2
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: About this panel
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 48
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 4097
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 40
+          y: 544
+          width: 640
+          height: 96
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Body
+        order: 3
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: 'Everybody in the instance sees the same lamp.
+
+            Which
+            screen is open is each visitor''s own choice.
+
+
+            Built with
+            OTT UI Builder.'
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 36
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.6039216, g: 0.6509804, b: 0.7372549, a: 1}
+          alignment: 257
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 40
+          y: 176
+          width: 944
+          height: 336
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Back Button
+        order: 4
+        enabled: 1
+        locked: 0
+        sourceType: 3
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0.23137255, g: 0.43529412, b: 0.84705883, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Hello
+          font: {fileID: 0}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 32
+          minSize: 12
+          maxSize: 64
+          color: {r: 1, g: 1, b: 1, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 40
+          y: 48
+          width: 240
+          height: 88
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+      - name: Back Label
+        order: 5
+        enabled: 1
+        locked: 0
+        sourceType: 2
+        texture: {fileID: 0}
+        sprite: {fileID: 0}
+        solidColor: {r: 0, g: 0, b: 0, a: 1}
+        colorFillMode: 0
+        gradientDirection: 1
+        colorFillGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tint: {r: 1, g: 1, b: 1, a: 1}
+        useTintGradient: 0
+        tintGradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        tintGradientDirection: 1
+        textSource:
+          text: Back
+          font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          fontStyle: 0
+          autoSize: 0
+          fontSize: 40
+          minSize: 12
+          maxSize: 64
+          color: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 514
+          wordWrap: 1
+          padding: {x: 0, y: 0}
+        rectPx:
+          x: 40
+          y: 48
+          width: 240
+          height: 88
+        rotationDeg: 0
+        repeatX: 1
+        repeatY: 1
+        repeatSpacingX: 0
+        repeatSpacingY: 0
+        clipToRect: 0
+        clipRectPx:
+          x: 0
+          y: 0
+          width: 128
+          height: 128
+        preserveAlpha: 0
+    interactables:
+    - name: Back
+      type: 0
+      screenName: Info
+      value: 
+      scribanTemplate: {fileID: 0}
+      rectPx:
+        x: 40
+        y: 48
+        width: 240
+        height: 88
+      enabled: 1
+      locked: 0
+      options:
+        rid: 4956772685256327290
+  references:
+    version: 2
+    RefIds:
+    - rid: 4956772685256327286
+      type: {class: OTTUIAtlasLayout/ButtonOptions, ns: OTTLabs.UIBuilder, asm: OTTLabs.UIBuilder.Layout}
+      data: 
+    - rid: 4956772685256327287
+      type: {class: OTTUIAtlasLayout/ButtonOptions, ns: OTTLabs.UIBuilder, asm: OTTLabs.UIBuilder.Layout}
+      data: 
+    - rid: 4956772685256327288
+      type: {class: OTTUIAtlasLayout/SliderOptions, ns: OTTLabs.UIBuilder, asm: OTTLabs.UIBuilder.Layout}
+      data:
+        minValue: 0.05
+        maxValue: 1
+        wholeNumbers: 0
+        defaultValue: 0.6
+        direction: 0
+        backgroundColor: {r: 0, g: 0, b: 0, a: 0}
+        fillColor: {r: 1, g: 0.76862746, b: 0.41960785, a: 1}
+        fillThicknessPx: 24
+        showHandle: 1
+        handleColor: {r: 1, g: 1, b: 1, a: 1}
+        handleLengthPx: 24
+        handleThicknessPx: 56
+    - rid: 4956772685256327289
+      type: {class: OTTUIAtlasLayout/TMPOutputFieldOptions, ns: OTTLabs.UIBuilder,
+        asm: OTTLabs.UIBuilder.Layout}
+      data:
+        triggers: 0
+        interactable: 0
+        readOnly: 1
+        characterLimit: 0
+        lineLimit: 0
+        contentType: 0
+        lineType: 0
+        initialText: 60 %
+        selectionColor: {r: 0.659, g: 0.808, b: 1, a: 0.502}
+        textStyle:
+          fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+          materialPreset: {fileID: 0}
+          fontStyle: 0
+          fontSize: 34
+          autoSize: 0
+          fontSizeMin: 10
+          fontSizeMax: 36
+          vertexColor: {r: 0.9490196, g: 0.95686275, b: 0.972549, a: 1}
+          alignment: 4100
+          wordWrapping: 0
+          overflow: 3
+          horizontalMapping: 0
+          verticalMapping: 0
+          margins: {x: 0, y: 0, z: 0, w: 0}
+          richText: 1
+          raycastTarget: 0
+          maskable: 1
+          parseEscapeCharacters: 1
+          visibleDescender: 1
+          spriteAsset: {fileID: 0}
+          styleSheet: {fileID: 0}
+          kerning: 1
+          extraPadding: 0
+        blockRaycasts: 0
+    - rid: 4956772685256327290
+      type: {class: OTTUIAtlasLayout/ButtonOptions, ns: OTTLabs.UIBuilder, asm: OTTLabs.UIBuilder.Layout}
+      data: 

@@ -1,0 +1,65 @@
+// What the lamp panel does. The lamp is the same for everyone in the instance; the open screen is each visitor's own.
+//[FIELDS]
+        [Header("Lamp")]
+        [SerializeField, Tooltip("The light that the panel switches, with everything under it.")]
+        private Light lamp;
+
+        [UdonSynced] private bool _lampOn;
+        [UdonSynced] private float _brightness = 0.6f;
+//[METHODS]
+private void _u_OnStart()
+{
+    _u_ShowLamp();
+}
+
+private void _u_OnButton(string name, string value)
+{
+    switch (name)
+    {
+        case "Power":
+            _lampOn = !_lampOn;
+            _u_ShareLamp();
+            break;
+        case "Info":
+            SetActiveByIndex(infoScreenIndex, infoFrameIndex);
+            break;
+        case "Back":
+            _u_ShowMainScreen();
+            break;
+    }
+}
+
+private void _u_OnSlider(string name, float value)
+{
+    _brightness = value;
+    _u_ShareLamp();
+}
+
+private void _u_ShareLamp()
+{
+    Networking.SetOwner(Networking.LocalPlayer, gameObject);
+    RequestSerialization();
+    _u_ShowLamp();
+}
+
+public override void OnDeserialization()
+{
+    _u_ShowLamp();
+}
+
+private void _u_ShowLamp()
+{
+    if (lamp != null)
+    {
+        lamp.gameObject.SetActive(_lampOn);
+        lamp.intensity = _brightness * 2f;
+    }
+    Main_Brightness_Slider.SetValueWithoutNotify(_brightness);
+    Main_Percent_Field.text = Mathf.RoundToInt(_brightness * 100f) + " %";
+    if (_screen == mainScreenIndex) _u_ShowMainScreen();
+}
+
+private void _u_ShowMainScreen()
+{
+    SetActiveByIndex(mainScreenIndex, _lampOn ? lampOnFrameIndex : lampOffFrameIndex);
+}

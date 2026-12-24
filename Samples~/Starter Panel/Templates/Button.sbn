@@ -1,0 +1,7 @@
+// Button: brightens for a moment and tells the application which button it was.
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    {{ api.flash_button }}({{ model.nx }}f, {{ model.ny }}f, {{ model.nx + model.nw }}f, {{ model.ny + model.nh }}f);
+    _u_OnButton("{{ model.name }}", "{{ model.value }}");
+}
