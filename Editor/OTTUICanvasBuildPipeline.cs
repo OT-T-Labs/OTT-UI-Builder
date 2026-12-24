@@ -595,6 +595,7 @@ namespace OTTLabs.UIBuilder.Editor
 
                     if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.InputField.ToString(), StringComparison.Ordinal))
                     {
+                        RemoveIfOtherType(screenGroup, interactableName, typeof(TMP_InputField), editable: true);
                         Transform inT = GetOrCreateUIInputField(screenGroup, interactableName);
                         RectTransform rt = inT.GetComponent<RectTransform>();
 
@@ -636,6 +637,7 @@ namespace OTTLabs.UIBuilder.Editor
                     }
                     else if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.OutputField.ToString(), StringComparison.Ordinal))
                     {
+                        RemoveIfOtherType(screenGroup, interactableName, typeof(TMP_InputField));
                         Transform outT = GetOrCreateUIOutputField(screenGroup, interactableName);
                         RectTransform rt = outT.GetComponent<RectTransform>();
 
@@ -695,59 +697,25 @@ namespace OTTLabs.UIBuilder.Editor
                              string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal.ToString(), StringComparison.Ordinal))
                     {
                         bool horizontal = string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal.ToString(), StringComparison.Ordinal);
-
-                        Transform scT = GetOrCreateUIScrollbar(screenGroup, interactableName);
-                        RectTransform rt = scT.GetComponent<RectTransform>();
-
-                        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                        rt.pivot = new Vector2(0.5f, 0.5f);
-                        rt.anchoredPosition = new Vector2(x, y);
-                        rt.sizeDelta = new Vector2(w, h);
-
-                        Image bg = scT.GetComponent<Image>();
-                        if (bg == null) bg = Undo.AddComponent<Image>(scT.gameObject);
-                        bg.raycastTarget = true;
-                        ApplyVRCUIMaterial(bg);
-
-                        bg.color = Color.clear;
-
-                        Scrollbar sb = scT.GetComponent<Scrollbar>();
-                        if (sb == null) sb = Undo.AddComponent<Scrollbar>(scT.gameObject);
-                        sb.direction = horizontal ? Scrollbar.Direction.LeftToRight : Scrollbar.Direction.BottomToTop;
-
-                        if (it.layoutSource?.options is OTTUIAtlasLayout.ScrollOptions scrollOpts)
-                            sb.value = Mathf.Clamp01(scrollOpts.defaultValue01);
-
-                        var sbNav = sb.navigation;
-                        sbNav.mode = Navigation.Mode.None;
-                        sb.navigation = sbNav;
-                        sb.transition = Selectable.Transition.None;
-
-                        EnsureScrollbarHandle(sb);
-
-                        UnityEditor.GameObjectUtility.RemoveMonoBehavioursWithMissingScript(scT.gameObject);
-
-                        // Bind click to SendCustomEvent using an invisible Button on the same GO.
-                        Button button = scT.GetComponent<Button>();
-                        if (button == null) button = Undo.AddComponent<Button>(scT.gameObject);
-                        var sbBtnNav = button.navigation;
-                        sbBtnNav.mode = Navigation.Mode.None;
-                        button.navigation = sbBtnNav;
-                        button.transition = Selectable.Transition.None;
-                        SetOnClickSendCustomEventPersistent(button, targetUdonBehaviour, eventName);
+                        RemoveIfOtherType(screenGroup, interactableName, typeof(Scrollbar));
+                        BuildScrollbar(screenGroup, interactableName, it, horizontal, new Vector2(x, y), new Vector2(w, h),
+                                       targetUdonBehaviour, targetScreenController, eventName, logVerbose, renderQuadRenderer);
                     }
                     else if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.Slider.ToString(), StringComparison.Ordinal))
                     {
+                        RemoveIfOtherType(screenGroup, interactableName, typeof(Slider));
                         BuildSlider(screenGroup, interactableName, it, new Vector2(x, y), new Vector2(w, h),
                                     targetUdonBehaviour, targetScreenController, eventName, logVerbose, renderQuadRenderer);
                     }
                     else if (string.Equals(it.type, OTTUIAtlasLayout.Interactable.InteractableType.UrlInputField.ToString(), StringComparison.Ordinal))
                     {
+                        RemoveIfOtherType(screenGroup, interactableName, GetVRCUrlInputFieldType());
                         BuildUrlInputField(screenGroup, interactableName, it, new Vector2(x, y), new Vector2(w, h),
                                            targetUdonBehaviour, targetScreenController, eventName, fieldName, logVerbose, renderQuadRenderer);
                     }
                     else
                     {
+                        RemoveIfOtherType(screenGroup, interactableName, typeof(Button));
                         Transform btnT = GetOrCreateUIButton(screenGroup, interactableName);
                         RectTransform rt = btnT.GetComponent<RectTransform>();
 
@@ -1881,37 +1849,75 @@ namespace OTTLabs.UIBuilder.Editor
             return go.transform;
         }
 
-        private static void EnsureScrollbarHandle(Scrollbar sb)
+        /// <summary>
+        /// Removes the canvas object of an interactable that had another type in the last build: Unity allows one Selectable
+        /// per object, and the settings of an output field would keep an input field from being used.
+        /// </summary>
+        private static void RemoveIfOtherType(Transform screenGroup, string name, Type selectable, bool editable = false)
         {
-            if (sb == null) return;
+            Transform t = screenGroup.Find(name);
+            if ((UnityEngine.Object)t == null) return;
+            var found = t.GetComponent<Selectable>();
+            if (found == null) return;
+            bool wasOutputField = editable && t.TryGetComponent(out Image image) && !image.enabled;
+            if (found.GetType() == selectable && !wasOutputField) return;
+            Undo.DestroyObjectImmediate(t.gameObject);
+        }
 
-            Transform handleT = sb.transform.Find("Handle");
-            if ((UnityEngine.Object)handleT == null)
-            {
-                GameObject hGO = new GameObject("Handle", typeof(RectTransform));
-                Undo.RegisterCreatedObjectUndo(hGO, "Create Scrollbar Handle");
-                hGO.transform.SetParent(sb.transform, false);
+        // -------- Scrollbar --------
+        // A live uGUI Scrollbar: a transparent (or tinted) hit rect and a handle that covers a share of its length. The value
+        // runs from 0 at the left or bottom to 1. Every change fires SendCustomEvent(eventName); the controller reads
+        // <interactableName>_Scrollbar.value.
+        private static void BuildScrollbar(Transform screenGroup, string interactableName, Interactable it, bool horizontal, Vector2 pos, Vector2 size,
+                                           UnityEngine.Object targetUdonBehaviour, Component targetScreenController, string eventName,
+                                           bool logVerbose, UnityEngine.Object context)
+        {
+            var opts = it.layoutSource?.options as OTTUIAtlasLayout.ScrollOptions ?? new OTTUIAtlasLayout.ScrollOptions();
 
-                RectTransform rt = hGO.GetComponent<RectTransform>();
-                rt.anchorMin = Vector2.zero;
-                rt.anchorMax = Vector2.one;
-                rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = Vector2.zero;
-                rt.sizeDelta = Vector2.zero;
+            Transform scT = GetOrCreateUIScrollbar(screenGroup, interactableName);
+            RectTransform rt = scT.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
 
-                Image img = hGO.GetComponent<Image>();
-                if (img == null) img = Undo.AddComponent<Image>(hGO);
-                img.raycastTarget = true;
+            Image bg = scT.GetComponent<Image>();
+            if (bg == null) bg = Undo.AddComponent<Image>(scT.gameObject);
+            bg.sprite = null;
+            bg.color = opts.backgroundColor;
+            bg.raycastTarget = true;
+            ApplyVRCUIMaterial(bg);
 
-                handleT = hGO.transform;
-            }
-
-            Image handleImg = handleT.GetComponent<Image>();
-            if (handleImg == null) handleImg = Undo.AddComponent<Image>(handleT.gameObject);
+            RectTransform handle = GetOrCreateSliderPart(scT, "Handle");
+            handle.anchoredPosition = Vector2.zero;
+            handle.sizeDelta = Vector2.zero;
+            Image handleImg = handle.GetComponent<Image>();
+            if (handleImg == null) handleImg = Undo.AddComponent<Image>(handle.gameObject);
+            handleImg.sprite = null;
+            handleImg.color = opts.handleColor;
             handleImg.raycastTarget = true;
+            ApplyVRCUIMaterial(handleImg);
 
-            sb.handleRect = handleT.GetComponent<RectTransform>();
+            Scrollbar sb = scT.GetComponent<Scrollbar>();
+            if (sb == null) sb = Undo.AddComponent<Scrollbar>(scT.gameObject);
+            sb.handleRect = handle;
             sb.targetGraphic = handleImg;
+            sb.direction = horizontal ? Scrollbar.Direction.LeftToRight : Scrollbar.Direction.BottomToTop;
+            sb.size = Mathf.Clamp(opts.handleSize01, 0.02f, 1f);
+            sb.numberOfSteps = opts.steps > 1 ? opts.steps : 0;
+            sb.SetValueWithoutNotify(Mathf.Clamp01(opts.defaultValue01));
+            var nav = sb.navigation;
+            nav.mode = Navigation.Mode.None;
+            sb.navigation = nav;
+            sb.transition = Selectable.Transition.None;
+
+            UnityEditor.GameObjectUtility.RemoveMonoBehavioursWithMissingScript(scT.gameObject);
+
+            BindPersistentSendCustomEvent(sb, "m_OnValueChanged", targetUdonBehaviour, eventName);
+
+            // Bind controller field: private Scrollbar <interactableName>_Scrollbar;
+            TryBindControllerField(targetScreenController, interactableName + "_Scrollbar", sb, logVerbose, context);
+            EditorUtility.SetDirty(sb);
         }
 
         // -------- Slider --------

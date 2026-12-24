@@ -3,7 +3,7 @@
 This guide builds a panel that switches a lamp and sets its brightness. After that you add a button of your own to it. You need a VRChat world project and no knowledge of this package.
 
 1. [Add the package](#1-add-the-package)
-2. [Copy the starter panel](#2-copy-the-starter-panel)
+2. [Import the starter panel](#2-import-the-starter-panel)
 3. [Place the screen in the scene](#3-place-the-screen-in-the-scene)
 4. [Connect and build](#4-connect-and-build)
 5. [Assign the lamp and try it](#5-assign-the-lamp-and-try-it)
@@ -19,12 +19,16 @@ This guide builds a panel that switches a lamp and sets its brightness. After th
 3. Open the project in Unity.
 4. Look for the folder `Assets/TextMesh Pro`. If it is missing, choose **Window > TextMeshPro > Import TMP Essential Resources** and press **Import**. It holds the font of the panel's texts.
 
-## 2. Copy the starter panel
+## 2. Import the starter panel
 
 The package turns templates into a script but brings no templates for a whole panel. The starter panel has a small set that you can keep using for your own panels.
 
-1. Download [this repository as a ZIP](https://github.com/OT-T-Labs/OTT-UI-Builder/archive/refs/heads/main.zip) and unpack it.
-2. Copy the folder `Samples~/Starter Panel` from it into the `Assets` folder of your project.
+![The sample Starter Panel in the Package Manager](images/panel-sample.png)
+
+1. Open **Window > Package Manager** and select **OTT UI Builder** in the list.
+2. Open the tab **Samples** and press **Import** (1) next to *Starter Panel*.
+
+Unity puts the folder `Starter Panel` into `Assets/Samples/OTT UI Builder`, in a folder with the version number. You can move it to another place inside `Assets`.
 
 ![The folder Starter Panel in the Project window](images/panel-folder.png)
 
@@ -48,7 +52,7 @@ A quad is only visible from one side. If you don't see it, look at it from the o
 
 ## 4. Connect and build
 
-1. Choose **OTT Labs > UI Builder > Layout Editor**. Drag the layout `Assets/Starter Panel/Lamp Panel/Lamp Panel` into **Layout Asset** at the top of the window. The texture and the material in this folder have the same name; the field only takes the layout.
+1. Choose **OTT Labs > UI Builder > Layout Editor**. Drag the layout `Lamp Panel` from the folder `Starter Panel/Lamp Panel` into **Layout Asset** at the top of the window. The texture and the material in this folder have the same name; the field only takes the layout.
 2. Open the tab **Builder & Settings**.
 3. Select `Lamp Panel` in the Hierarchy and press **Add to Selected** in the window. The object now has the component that links it to the layout, and the window shows its settings.
 
@@ -109,7 +113,7 @@ In the right column, press **Add** (1). Name the new interactable `Night` (2) an
 
 ### What it does
 
-Open `Assets/Starter Panel/Lamp Panel/Lamp Panel App.sbn` in a text editor. It is the part of the script that you write yourself. Add a case for the new button to `_u_OnButton`:
+Open `Lamp Panel App.sbn` from the same folder in a text editor. It is the part of the script that you write yourself. Add a case for the new button to `_u_OnButton`:
 
 ```csharp
         case "Night":
@@ -139,7 +143,6 @@ The quickest way is a copy of the lamp panel's layout.
 |---|---|
 | **Main Script File Name** | a new name, for example `MyPanel`. It becomes the name of the class, so no other script may have it. |
 | **Output Folder**, **Main Script Output Folder** (1) | your folder |
-| **Canonical Program Asset Guid** | change a few of the characters. It has to stay 32 characters long, made of 0-9 and a-f. |
 | **Application Scriban Template** (2) | your copy of `Lamp Panel App` |
 | **Render Quad Material** | your copy of the material |
 
@@ -148,10 +151,10 @@ The quickest way is a copy of the lamp panel's layout.
 4. Rename the screens and frames, replace the layers and interactables, and write your own template to match. The names in the template come from the layout: the frame *Lamp On* is `lampOnFrameIndex`, the output field *Percent* on the screen *Main* is `Main_Percent_Field`. [Names](Templates.md#names) has the rules.
 5. Place a second screen in the scene as in step 3 and build it as in step 4. After the first build, drag the new texture into the **Atlas** slot of your material.
 
-You can also start from nothing with **Assets > Create > OTT Labs > UI Builder > Atlas Layout** and fill in the fields above yourself. Tick **Generate Script** then, and enter a **Canonical Program Asset Guid** before the first build ([why](Troubleshooting.md#known-faults-in-130)).
+You can also start from nothing with **Assets > Create > OTT Labs > UI Builder > Atlas Layout** and fill in the fields above yourself. Tick **Generate Script** then.
 
 ## Where to go next
 
 - [Layout editor](Layout%20Editor.md): every setting of layers, frames and screens
-- [Interactables](Interactables.md): sliders, input fields and URL fields, with code
+- [Interactables](Interactables.md): sliders, scrollbars, input fields and URL fields, with code
 - [Templates and the generated script](Templates.md): what happens between the layout and the script

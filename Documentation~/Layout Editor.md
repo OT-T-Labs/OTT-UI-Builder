@@ -80,7 +80,7 @@ Layers are painted from the top of the list to the bottom, so a later layer cove
 | **Gradient Tint** | Colors the layer with a gradient instead of a single color. |
 | **Preserve Alpha** | Paints only where the frame already has something, and leaves the transparency alone. |
 | **Clip To Rect** | Cuts off everything outside a second rect. |
-| **Rotation (deg)** | Turns the layer around its center. A **Color Fill** is baked without the rotation, although the preview shows it turned. |
+| **Rotation (deg)** | Turns the layer clockwise around its center. Its corners may stick out of the rect. With **Repeat**, each copy is turned in its own cell and cut off at the edges of the cell. |
 | **Repeat**, **Spacing (px)** | Divides the rect into columns and rows and paints the source into each. |
 
 - **A gradient can draw shapes.** The lamp of the starter panel is a Color Fill with a radial gradient whose transparency jumps to zero near the edge.
@@ -94,7 +94,7 @@ The right column lists the interactables of the screen. All frames of the screen
 | Setting | Meaning |
 |---|---|
 | **Name** | Letters, digits and underscores, no digit at the start. Unique on its screen, unless the values differ. |
-| **Type** | Button, input field, output field, slider or URL field, see [Interactables](Interactables.md). |
+| **Type** | Button, input field, output field, scrollbar, slider or URL field, see [Interactables](Interactables.md). |
 | **Value** | Only for buttons: a text that is passed on with the press. Ten number keys can share the name `Key` and have the values 0 to 9. |
 | **Scriban Template** | A template for this one item. Empty: the template of its type from the layout asset, whose name is shown below the field. |
 | **Rect (px)** | The area, in pixels of the frame. |

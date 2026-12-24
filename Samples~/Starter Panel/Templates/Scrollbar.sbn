@@ -1,0 +1,8 @@
+// Scrollbar: hands every new value to the application, from 0 at the left or bottom to 1.
+//[FIELDS]
+        [SerializeField] private UnityEngine.UI.Scrollbar {{ model.method_name }}_Scrollbar;
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    _u_OnScroll("{{ model.name }}", {{ model.method_name }}_Scrollbar.value);
+}

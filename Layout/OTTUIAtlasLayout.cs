@@ -389,12 +389,27 @@ namespace OTTLabs.UIBuilder
         public bool blockRaycasts = false;
     }
 
+    /// <summary>
+    /// A live uGUI Scrollbar on the canvas. The handle is a real-time Image; bake the track into the atlas underneath. Every
+    /// value change fires SendCustomEvent(_u_[method]) on the controller, which reads the value from its
+    /// [Screen]_[Name]_[Value]_Scrollbar field: 0 at the left or bottom, 1 at the other end.
+    /// </summary>
     [Serializable]
     [MovedFrom(false, "VRPhoneUI", "VRPhoneUI.Runtime", "VRPhoneUIAtlasLayout/ScrollOptions")]
     public class ScrollOptions : InteractableOptions
     {
         public bool vertical = true;
+        [Tooltip("Value after a canvas build. The controller usually pushes its own value at start.")]
         public float defaultValue01 = 0.5f;
+        [Tooltip("Number of positions the handle can stop at. 0 = smooth.")]
+        public int steps = 0;
+
+        [Header("Look (live Images on the canvas)")]
+        [Tooltip("Colour of the whole rect. Transparent by default: bake the track into the atlas instead. It stays a raycast target either way.")]
+        public Color backgroundColor = new Color(0f, 0f, 0f, 0f);
+        public Color handleColor = Color.white;
+        [Tooltip("Share of the track that the handle covers, for example how much of a list is visible at once.")]
+        public float handleSize01 = 0.2f;
     
         public override bool IsCompatible(Interactable.InteractableType t)
             => t == Interactable.InteractableType.ScrollVertical || t == Interactable.InteractableType.ScrollHorizontal;

@@ -591,7 +591,7 @@ namespace OTTLabs.UIBuilder.Editor
         }
 
         /// <summary>
-        /// If the GO has a UdonSharpBehaviour proxy but no companion UdonBehaviour yet,
+        /// If the GO has a UdonSharpBehaviour proxy but no companion UdonBehaviour yet, or one without a program,
         /// calls UdonSharpEditorUtility.RunBehaviourSetupWithUndo which synchronously creates
         /// and configures the backing UdonBehaviour.
         /// </summary>
@@ -604,8 +604,9 @@ namespace OTTLabs.UIBuilder.Editor
                 .FirstOrDefault(t => t != null);
             if (udonType == null || udonType.IsInstanceOfType(controller)) return;
 
-            // Already has a UdonBehaviour companion -- nothing to do.
-            if (controller.gameObject.GetComponent(udonType) != null) return;
+            // Already has a UdonBehaviour companion with a program -- nothing to do.
+            var companion = controller.gameObject.GetComponent(udonType);
+            if (companion != null && udonType.GetField("programSource")?.GetValue(companion) as UnityEngine.Object != null) return;
 
             var udonSharpBase = AppDomain.CurrentDomain.GetAssemblies()
                 .Select(a => a.GetType("UdonSharp.UdonSharpBehaviour", throwOnError: false))
@@ -2306,13 +2307,20 @@ namespace OTTLabs.UIBuilder.Editor
                 }
 
                 EditorGUILayout.Space(6);
-                EditorGUILayout.LabelField("Scroll Settings", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("Scroll Settings (live uGUI Scrollbar)", EditorStyles.boldLabel);
+                EditorGUILayout.HelpBox("The handle is a live Image on the canvas; bake the track into the atlas. Every value change calls _u_<method> on the controller, which reads its <Screen>_<Name>_<Value>_Scrollbar field. The value is 0 at the left or bottom and 1 at the other end.", MessageType.None);
 
                 // vertical is derived from type; keep it in sync but don't force extra changes elsewhere.
                 bool vertical = it.type == OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical;
                 opt.vertical = vertical;
 
                 opt.defaultValue01 = EditorGUILayout.Slider("Default Value (0-1)", opt.defaultValue01, 0f, 1f);
+                opt.steps = Mathf.Max(0, EditorGUILayout.IntField("Steps (0 = smooth)", opt.steps));
+
+                EditorGUILayout.Space(4);
+                opt.backgroundColor = EditorGUILayout.ColorField("Background Color", opt.backgroundColor);
+                opt.handleColor = EditorGUILayout.ColorField("Handle Color", opt.handleColor);
+                opt.handleSize01 = EditorGUILayout.Slider("Handle Size (share)", opt.handleSize01, 0.02f, 1f);
             }
             else if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Slider)
             {
@@ -3058,15 +3066,14 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
 
                     Rect r = ScreenPxToGUI(screenRect, screenW, screenH, layer.rectPx);
 
-                    int repX = Mathf.Max(1, layer.repeatX);
-                    int repY = Mathf.Max(1, layer.repeatY);
-                    float spacingX = layer.repeatSpacingX * zoom;
-                    float spacingY = layer.repeatSpacingY * zoom;
-                    float tileW = (r.width  - (repX - 1) * spacingX) / repX;
-                    float tileH = (r.height - (repY - 1) * spacingY) / repY;
-                    if (tileW <= 0f || tileH <= 0f) continue;
+                    // Turned and repeated layers are painted by the baker, so the preview shows what the texture gets.
+                    if (OTTUIAtlasBaker.IsTransformed(layer))
+                    {
+                        GUI.DrawTexture(screenRect, GetTransformedLayerPreview(layer, screenW, screenH), ScaleMode.StretchToFill, true);
+                        continue;
+                    }
+                    if (r.width <= 0f || r.height <= 0f) continue;
 
-                    bool hasRot = Mathf.Abs(layer.rotationDeg) > 0.001f;
                     var tex = GetLayerPreviewTexture(layer, out var uv);
                     // Full UV for plain textures; sprite UV comes from GetLayerPreviewTexture
                     Rect baseUV = uv ?? new Rect(0f, 0f, 1f, 1f);
@@ -3081,8 +3088,8 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                     }
                     if (cropBounds.width <= 0f || cropBounds.height <= 0f) continue;
 
-                    // Per-layer inner group: hard-clips all tile draws to cropBounds.
-                    // Tile coords inside the group are offset so cropBounds.min == (0,0).
+                    // Per-layer inner group: hard-clips the draw to cropBounds.
+                    // Coords inside the group are offset so cropBounds.min == (0,0).
                     // Because UV is proportional to the draw rect, the group scissor
                     // automatically shows the correct texels at the boundary -- no manual
                     // UV math needed. This is more reliable than relying on the outer group.
@@ -3090,76 +3097,59 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
                     float ox = r.x - cropBounds.x;
                     float oy = r.y - cropBounds.y;
 
-                    for (int tiy = 0; tiy < repY; tiy++)
+                    var tileRect = new Rect(ox, oy, r.width, r.height);
+                    if (tex != null)
                     {
-                        for (int tix = 0; tix < repX; tix++)
+                        var prevColor = GUI.color;
+                        if (layer.useTintGradient && layer.tintGradient != null)
                         {
-                            var tileRect = new Rect(
-                                ox + tix * (tileW + spacingX),
-                                oy + tiy * (tileH + spacingY),
-                                tileW, tileH);
-
-                            var prevMatrix = GUI.matrix;
-                            if (hasRot)
-                                GUIUtility.RotateAroundPivot(layer.rotationDeg, tileRect.center);
-
-                            if (tex != null)
+                            var previewTex = GetGradientTintPreview(tex, baseUV, layer.tintGradient, layer.tintGradientDirection);
+                            GUI.color = Color.white;
+                            if (previewTex != null)
+                                GUI.DrawTexture(tileRect, previewTex, ScaleMode.StretchToFill, true);
+                            else
+                                GUI.DrawTextureWithTexCoords(tileRect, tex, baseUV, true);
+                        }
+                        else
+                        {
+                            GUI.color = layer.tint;
+                            GUI.DrawTextureWithTexCoords(tileRect, tex, baseUV, true);
+                        }
+                        GUI.color = prevColor;
+                    }
+                    else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
+                    {
+                        if (layer.colorFillMode == OTTUIAtlasLayout.Layer.ColorFillMode.Gradient && layer.colorFillGradient != null)
+                        {
+                            DrawGradientPreviewRect(tileRect, layer.colorFillGradient, layer.gradientDirection);
+                        }
+                        else
+                        {
+                            EditorGUI.DrawRect(tileRect, layer.solidColor);
+                        }
+                    }
+                    else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Text)
+                    {
+                        var ts = layer.textSource;
+                        bool useGradTint = layer.useTintGradient && layer.tintGradient != null;
+                        if (useGradTint)
+                        {
+                            int dispW = Mathf.Max(1, Mathf.RoundToInt(tileRect.width  * EditorGUIUtility.pixelsPerPoint));
+                            int dispH = Mathf.Max(1, Mathf.RoundToInt(tileRect.height * EditorGUIUtility.pixelsPerPoint));
+                            var textTex = GetTextPreviewTexture(layer, dispW, dispH);
+                            if (textTex != null)
                             {
-                                var prevColor = GUI.color;
-                                if (layer.useTintGradient && layer.tintGradient != null)
-                                {
-                                    var previewTex = GetGradientTintPreview(tex, baseUV, layer.tintGradient, layer.tintGradientDirection);
-                                    GUI.color = Color.white;
-                                    if (previewTex != null)
-                                        GUI.DrawTexture(tileRect, previewTex, ScaleMode.StretchToFill, true);
-                                    else
-                                        GUI.DrawTextureWithTexCoords(tileRect, tex, baseUV, true);
-                                }
-                                else
-                                {
-                                    GUI.color = layer.tint;
-                                    GUI.DrawTextureWithTexCoords(tileRect, tex, baseUV, true);
-                                }
-                                GUI.color = prevColor;
+                                var previewTex = GetGradientTintPreview(textTex, new Rect(0f, 0f, 1f, 1f), layer.tintGradient, layer.tintGradientDirection, maxPx: 0);
+                                GUI.DrawTexture(tileRect, previewTex != null ? previewTex : textTex, ScaleMode.StretchToFill, true);
                             }
-                            else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
-                            {
-                                if (layer.colorFillMode == OTTUIAtlasLayout.Layer.ColorFillMode.Gradient && layer.colorFillGradient != null)
-                                {
-                                    DrawGradientPreviewRect(tileRect, layer.colorFillGradient, layer.gradientDirection);
-                                }
-                                else
-                                {
-                                    EditorGUI.DrawRect(tileRect, layer.solidColor);
-                                }
-                            }
-                            else if (layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Text)
-                            {
-                                var ts = layer.textSource;
-                                bool useGradTint = layer.useTintGradient && layer.tintGradient != null;
-                                if (useGradTint)
-                                {
-                                    int dispW = Mathf.Max(1, Mathf.RoundToInt(tileRect.width  * EditorGUIUtility.pixelsPerPoint));
-                                    int dispH = Mathf.Max(1, Mathf.RoundToInt(tileRect.height * EditorGUIUtility.pixelsPerPoint));
-                                    var textTex = GetTextPreviewTexture(layer, dispW, dispH);
-                                    if (textTex != null)
-                                    {
-                                        var previewTex = GetGradientTintPreview(textTex, new Rect(0f, 0f, 1f, 1f), layer.tintGradient, layer.tintGradientDirection, maxPx: 0);
-                                        GUI.DrawTexture(tileRect, previewTex != null ? previewTex : textTex, ScaleMode.StretchToFill, true);
-                                    }
-                                }
-                                else
-                                {
-                                    int dispW = Mathf.Max(1, Mathf.RoundToInt(tileRect.width  * EditorGUIUtility.pixelsPerPoint));
-                                    int dispH = Mathf.Max(1, Mathf.RoundToInt(tileRect.height * EditorGUIUtility.pixelsPerPoint));
-                                    var textTex = GetTextPreviewTexture(layer, dispW, dispH);
-                                    if (textTex != null)
-                                        GUI.DrawTexture(tileRect, textTex, ScaleMode.StretchToFill, true);
-                                }
-                            }
-
-                            if (hasRot)
-                                GUI.matrix = prevMatrix;
+                        }
+                        else
+                        {
+                            int dispW = Mathf.Max(1, Mathf.RoundToInt(tileRect.width  * EditorGUIUtility.pixelsPerPoint));
+                            int dispH = Mathf.Max(1, Mathf.RoundToInt(tileRect.height * EditorGUIUtility.pixelsPerPoint));
+                            var textTex = GetTextPreviewTexture(layer, dispW, dispH);
+                            if (textTex != null)
+                                GUI.DrawTexture(tileRect, textTex, ScaleMode.StretchToFill, true);
                         }
                     }
 
@@ -3802,6 +3792,7 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
         private static readonly Dictionary<string, Texture2D> s_gradTexCache = new();
         private static readonly Dictionary<string, Texture2D> s_gradTintPreviewCache = new();
         private static readonly Dictionary<string, Texture2D> s_textPreviewCache = new();
+        private static readonly Dictionary<OTTUIAtlasLayout.Layer, (string key, Texture2D tex)> s_transformedPreviewCache = new();
 
         private static string TextPreviewCacheKey(OTTUIAtlasLayout.Layer.TextSource ts, int w, int h, bool white)
         {
@@ -3827,6 +3818,25 @@ private static TextAnchor TmpAlignToTextAnchor(TextAlignmentOptions a)
             var tex = OTTUIAtlasBaker.RenderTextTexture(scaledTs, renderW, renderH, white ? Color.white : null);
             if (tex != null) tex.hideFlags = HideFlags.HideAndDontSave;
             s_textPreviewCache[key] = tex;
+            return tex;
+        }
+
+        private static Texture2D GetTransformedLayerPreview(OTTUIAtlasLayout.Layer layer, int frameW, int frameH)
+        {
+            var source = layer.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite ? (layer.sprite != null ? layer.sprite.texture : null) : layer.texture;
+            string key = $"{frameW}:{frameH}:{(source != null ? source.imageContentsHash.ToString() : "")}:{EditorJsonUtility.ToJson(layer)}";
+            if (s_transformedPreviewCache.TryGetValue(layer, out var cached))
+            {
+                if (cached.key == key && cached.tex != null) return cached.tex;
+                DestroyImmediate(cached.tex);
+            }
+            else if (s_transformedPreviewCache.Count >= 64)
+            {
+                foreach (var old in s_transformedPreviewCache.Values) DestroyImmediate(old.tex);
+                s_transformedPreviewCache.Clear();
+            }
+            var tex = OTTUIAtlasBaker.RenderLayer(layer, frameW, frameH);
+            s_transformedPreviewCache[layer] = (key, tex);
             return tex;
         }
 

@@ -34,6 +34,7 @@ UICanvasRoot              Canvas (world space), GraphicRaycaster, VRC UI Shape, 
     └── <Screen>          one for each screen, only the open one is active
         ├── <Screen>_<Name>_<Value>     Button on a transparent image
         ├── <Screen>_<Name>             Slider: Fill Area/Fill, Handle Slide Area/Handle
+        ├── <Screen>_<Name>             Scrollbar: Handle
         ├── <Screen>_<Name>             Input field: Text Area, Placeholder
         ├── <Screen>_<Name>             Output field: the same, and clicks go through it
         └── <Screen>_<Name>             URL field: Text, Placeholder

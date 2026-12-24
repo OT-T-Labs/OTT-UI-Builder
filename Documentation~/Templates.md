@@ -19,7 +19,7 @@ For a normal panel you keep the templates of the [starter panel](../Samples~/Sta
 1. The builder fills in one template for every screen and every interactable, and the application and connection templates once each.
 2. It takes the results apart at their [section marks](#sections) and collects the pieces: all fields, all methods and so on.
 3. It fills in the main template, which places the collected pieces in one class, and writes the file.
-4. After Unity has compiled the script, the canvas build fills the fields of the script: the live text fields and sliders, the numbers of the screens and frames, and where each frame lies in the texture.
+4. After Unity has compiled the script, the canvas build fills the fields of the script: the live text fields, sliders and scrollbars, the numbers of the screens and frames, and where each frame lies in the texture.
 
 To see the result, open the generated script, `LampPanel.cs` in the example. Changes there are lost with the next build.
 
@@ -31,7 +31,7 @@ To see the result, open the generated script, `LampPanel.cs` in the example. Cha
 | **Screen** | Screen Scriban Template, or on a single screen | for every screen | the fields with the numbers of the screen and its frames. The package has a finished one: `Templates/Screens/Screen.sbn`. |
 | **Application** | Application Scriban Template | once | what the panel does |
 | **Connection** | Connection Scriban Template | once | the connection to something outside, for example MQTT. Optional. |
-| **Interactable** | one for each type, or on a single interactable | for every interactable | the method that the canvas calls, and the field for a slider or a text |
+| **Interactable** | one for each type, or on a single interactable | for every interactable | the method that the canvas calls, and the field for a slider, a scrollbar or a text |
 
 A template on a single screen or interactable is used instead of the one for its type.
 
@@ -76,10 +76,11 @@ The canvas and the script find each other by name.
 |---|---|---|
 | Screen | `<screen>ScreenIndex` | *Main* is `mainScreenIndex` |
 | Frame | `<frame>FrameIndex` | *Lamp On* is `lampOnFrameIndex` |
-| Button, slider, URL field | method `_u_<Screen>_<Name>`, with a value `_u_<Screen>_<Name>_<Value>` | *Key* with the value 7 on *Main* is `_u_Main_Key_7` |
+| Button, slider, scrollbar, URL field | method `_u_<Screen>_<Name>`, with a value `_u_<Screen>_<Name>_<Value>` | *Key* with the value 7 on *Main* is `_u_Main_Key_7` |
 | Input or output field | method `_u_<Screen>_<Name>` | |
 | Text field, URL field | field `<Screen>_<Name>_Field` | `Main_Percent_Field` |
 | Slider | field `<Screen>_<Name>_Slider` | `Main_Brightness_Slider` |
+| Scrollbar | field `<Screen>_<Name>_Scrollbar` | `Main_List_Scrollbar` |
 
 - For the index fields, spaces, hyphens and underscores are removed, the first letter becomes small and the first letter of every further word becomes a capital. **Field Name** in the layout's Inspector replaces the result. With it you can rename a screen or frame without touching the templates.
 - In methods and the other fields, every character that is not a letter, digit or underscore becomes an underscore.
@@ -95,6 +96,7 @@ A main template of your own needs these members. The canvas build fills the fiel
 | `_u_<Screen>_<Name>[_<Value>]()` | public method | Called by the canvas through `SendCustomEvent`. |
 | `<Screen>_<Name>[_<Value>]_Field` | `TMP_InputField` or `VRCUrlInputField` | The text field. |
 | `<Screen>_<Name>[_<Value>]_Slider` | `UnityEngine.UI.Slider` | The slider. |
+| `<Screen>_<Name>[_<Value>]_Scrollbar` | `UnityEngine.UI.Scrollbar` | The scrollbar. |
 | `<screen>ScreenIndex`, `<frame>FrameIndex` | `int` | Number of the screen in the panel and of the frame in its screen. |
 | `_screenGroups` | `GameObject[]` | The canvas objects of each screen. Only those of the open screen may be active. |
 | `_allFrameUVRects` | `Vector4[]` | Place of every frame in the texture: x, y, width, height, from 0 to 1. All screens one after the other. |
@@ -174,7 +176,7 @@ Create a template with **Assets > Create > OTT Labs > ScribanGen > Scriban Templ
 | Variable | Meaning |
 |---|---|
 | `name`, `value`, `type`, `screen_name` | from the layout |
-| `method_name` | the name for the method and the field, without `_u_` and without `_Field` or `_Slider` |
+| `method_name` | the name for the method and the field, without `_u_` and without `_Field`, `_Slider` or `_Scrollbar` |
 | `x`, `y`, `w`, `h` | the rect in pixels |
 | `nx`, `ny`, `nw`, `nh` | the rect as parts of the frame, from 0 to 1 |
 | `slider_min`, `slider_max`, `slider_default`, `slider_whole` | the range of a slider. 0, 1, 0 and false for other types. |
@@ -208,4 +210,4 @@ A prefab refers to its script by the GUID in the script's `.meta` file. If you s
 
 If a GUID is already in use in the project, the file gets a new one, and a warning says so.
 
-In version 1.3.0, the UdonSharp program asset is only created if one of the two fields is filled in. That is why the starter panel has a GUID there and a layout of your own [needs one](Troubleshooting.md#known-faults-in-130).
+Without a prefab to match, leave both fields empty.

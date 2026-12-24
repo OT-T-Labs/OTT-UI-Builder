@@ -12,7 +12,7 @@ You describe the panel in a **layout asset**. From it, the builder makes
 
 - **a texture** with every screen of the panel, the atlas
 - **an UdonSharp script** that knows the screens and receives the presses, generated from templates
-- **a canvas** over the screen with the invisible hit areas and the few parts that have to move: text fields and sliders
+- **a canvas** over the screen with the invisible hit areas and the few parts that have to move: text fields, sliders and scrollbars
 
 ![The texture of the lamp panel, with three frames in it](Documentation~/images/panel-atlas.png)
 
@@ -23,7 +23,7 @@ In the world, the panel is one quad that shows one part of this texture. To chan
 | **Screen** | A page of the panel, with its own hit areas. The lamp panel has two: *Main* and *Info*. |
 | **Frame** | One picture of a screen. *Main* has two frames, *Lamp Off* and *Lamp On*, that share the same buttons. |
 | **Layer** | A piece of a frame's picture: a texture, a sprite, a text or a color fill. |
-| **Interactable** | An area that a visitor can use, or a text that the script writes: button, slider, input field, output field, URL field. |
+| **Interactable** | An area that a visitor can use, or a text that the script writes: button, slider, scrollbar, input field, output field, URL field. |
 
 ## Installation
 
@@ -36,7 +36,7 @@ Add the listing **https://ot-t-labs.github.io/vpm/** to the VRChat Creator Compa
 | ScribanGen (`de.ott-labs.scriban-gen`) | 1.0.4 or later, installed automatically |
 | TextMesh Pro | the version that comes with Unity |
 
-The package has no ready-made panel in it. Take the [starter panel](Samples~/Starter%20Panel) as well: a set of templates, a shader and a finished example. [Getting started](Documentation~/Getting%20Started.md) shows how.
+Then import the [starter panel](Samples~/Starter%20Panel) under **Window > Package Manager > OTT UI Builder > Samples**: a set of templates, a shader and a finished example. [Getting started](Documentation~/Getting%20Started.md) goes on from there.
 
 ## Documentation
 
@@ -44,13 +44,11 @@ The package has no ready-made panel in it. Take the [starter panel](Samples~/Sta
 |---|---|
 | [Getting started](Documentation~/Getting%20Started.md) | install the package, build the lamp panel, add a button of your own, start your own panel |
 | [Layout editor](Documentation~/Layout%20Editor.md) | look up what a setting in the window or in the layout asset does |
-| [Interactables](Documentation~/Interactables.md) | use buttons, sliders, text fields and URL fields, with the code for each |
+| [Interactables](Documentation~/Interactables.md) | use buttons, sliders, scrollbars, text fields and URL fields, with the code for each |
 | [Templates and the generated script](Documentation~/Templates.md) | write templates, or understand the script that comes out |
 | [Troubleshooting](Documentation~/Troubleshooting.md) | find out what a message means or why nothing reacts |
 | [Reference](Documentation~/Reference.md) | see the scene component, the built canvas, the names that other tools rely on, and the move from VR Phone 2.x |
 | [Changelog](CHANGELOG.md) | see what changed in which version |
-
-**Version 1.3.0 has known faults:** a layout made from nothing needs one extra setting before its first build, and the two scroll types cannot be built. [Troubleshooting](Documentation~/Troubleshooting.md#known-faults-in-130) has the details.
 
 ## In use
 

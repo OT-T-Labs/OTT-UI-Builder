@@ -23,7 +23,7 @@ MonoBehaviour:
   mainScriptOutputFolder: {fileID: 102900000, guid: 5e3ca82199246b54db374b6e4f1a98e7,
     type: 3}
   canonicalScriptGuid: 
-  canonicalProgramAssetGuid: 2606c55a82e04a74b22530b8af72abea
+  canonicalProgramAssetGuid: 
   generateScript: 1
   mainScribanTemplate: {fileID: -7078847062007156726, guid: ed85b7cfdbc80fa4cbda10c5feba9c81,
     type: 3}
@@ -41,8 +41,10 @@ MonoBehaviour:
     type: 3}
   outputFieldScribanTemplate: {fileID: -7078847062007156726, guid: 72fecd52c775ca54aa6f72a65fa8dfe7,
     type: 3}
-  scrollVerticalScribanTemplate: {fileID: 0}
-  scrollHorizontalScribanTemplate: {fileID: 0}
+  scrollVerticalScribanTemplate: {fileID: -7078847062007156726, guid: 8e8b6d2ed24b4b8eba11b2d2801f4970,
+    type: 3}
+  scrollHorizontalScribanTemplate: {fileID: -7078847062007156726, guid: 8e8b6d2ed24b4b8eba11b2d2801f4970,
+    type: 3}
   sliderScribanTemplate: {fileID: -7078847062007156726, guid: 06fc719f9d207d84ab83e5b8f4c4fa6c,
     type: 3}
   urlInputFieldScribanTemplate: {fileID: -7078847062007156726, guid: 2f0d8eb1021daf54e84576b476a4a28b,

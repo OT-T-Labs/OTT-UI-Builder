@@ -26,6 +26,8 @@ namespace {{ namespace }}
 {{ partials.Fields.OutputField }}
 {{ partials.Fields.UrlInputField }}
 {{ partials.Fields.Slider }}
+{{ partials.Fields.ScrollVertical }}
+{{ partials.Fields.ScrollHorizontal }}
 
         private MaterialPropertyBlock _block;
         private int _screen = -1;
@@ -74,5 +76,9 @@ namespace {{ namespace }}
 {{ partials.Methods.UrlInputField }}
 
 {{ partials.Methods.Slider }}
+
+{{ partials.Methods.ScrollVertical }}
+
+{{ partials.Methods.ScrollHorizontal }}
     }
 }

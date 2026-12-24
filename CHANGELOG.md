@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.1
+
+- The first build of a new layout no longer stops with *Unable to find valid U# program asset*. The builder creates the UdonSharp program asset for every script. **Canonical Program Asset Guid** is optional again, as intended.
+- A panel whose first build stopped there in an earlier version is repaired by the next **Build**.
+- **Scroll Vertical** and **Scroll Horizontal** can be built. They call the script on every change and fill the field `<Screen>_<Name>_Scrollbar`. New settings: steps, handle size and colors.
+- An interactable can change its type and keep its name. Before, the canvas build stopped at it, or an input field that had been an output field could not be used.
+- A turned **Color Fill** is baked turned, like in the preview.
+- Turned textures, sprites and texts are baked as the preview shows them. Before, they were cut off at their rect, and skewed if the rect was not square. Turned patterns made with **Repeat** look the same as before.
+- The preview of turned and repeated layers is painted by the same code as the texture, so the two always match.
+- The starter panel is a sample now: **Window > Package Manager > OTT UI Builder > Samples**. It has a template for scrollbars and no fixed GUID any more.
+
 ## 1.3.0
 
 - **Build** and **Bake All** finish in one go. If the script is new or has changed, attaching it and building the canvas wait until Unity has compiled it, then run by themselves. Before, the first build ended with *Could not resolve controller script type*.

@@ -297,83 +297,7 @@ namespace OTTLabs.UIBuilder.Editor
                     {
                         foreach (var l in f.layers.Where(x => x != null && x.enabled).OrderBy(x => x.order))
                         {
-                            var r = l.rectPx;
-                            if (r.width <= 0 || r.height <= 0) continue;
-
-                            bool needsTransform = Mathf.Abs(l.rotationDeg) > 0.001f || l.repeatX > 1 || l.repeatY > 1
-                                                  || (l.repeatSpacingX > 0 && l.repeatX > 1) || (l.repeatSpacingY > 0 && l.repeatY > 1);
-
-                            if (l.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Text)
-                            {
-                                var ts = l.textSource;
-                                if (ts == null) continue;
-
-                                bool useGradTint = l.useTintGradient && l.tintGradient != null;
-                                var textTex = RenderTextTexture(ts, r.width, r.height, useGradTint ? (Color?)Color.white : null);
-                                if (textTex != null)
-                                {
-                                    if (needsTransform)
-                                        BlitLayerTransformed(screenTex, textTex, null, Color.white, r, l.rotationDeg, l.repeatX, l.repeatY, l.repeatSpacingX, l.repeatSpacingY, null,
-                                            useGradTint ? l.tintGradient : null, l.tintGradientDirection, l.preserveAlpha);
-                                    else if (useGradTint)
-                                        BlitAlphaOver(screenTex, textTex, r, l.tintGradient, l.tintGradientDirection, null, l.preserveAlpha);
-                                    else
-                                        BlitAlphaOver(screenTex, textTex, r, null, l.preserveAlpha);
-                                    UnityEngine.Object.DestroyImmediate(textTex);
-                                }
-                                continue;
-                            }
-
-                            if (l.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
-                            {
-                                if (l.colorFillMode == OTTUIAtlasLayout.Layer.ColorFillMode.Gradient && l.colorFillGradient != null)
-                                    FillGradientAlphaOver(screenTex, r, l.colorFillGradient, l.gradientDirection, l.preserveAlpha);
-                                else
-                                    FillAlphaOver(screenTex, r, l.solidColor, l.preserveAlpha);
-                                continue;
-                            }
-
-                            RectInt? layerClip = l.clipToRect ? (RectInt?)l.clipRectPx : null;
-
-                            if (l.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite)
-                            {
-                                var spr = l.sprite;
-                                if (spr == null || spr.texture == null) continue;
-
-                                bool useGradTint = l.useTintGradient && l.tintGradient != null;
-                                if (needsTransform)
-                                {
-                                    BlitLayerTransformed(screenTex, spr.texture, spr, l.tint, r, l.rotationDeg, l.repeatX, l.repeatY, l.repeatSpacingX, l.repeatSpacingY, layerClip,
-                                        useGradTint ? l.tintGradient : null, l.tintGradientDirection, l.preserveAlpha);
-                                }
-                                else
-                                {
-                                    var tex = spr.texture;
-                                    var tr = spr.textureRect;
-                                    var uv = new Rect(
-                                        tr.x / tex.width,
-                                        tr.y / tex.height,
-                                        tr.width / tex.width,
-                                        tr.height / tex.height
-                                    );
-                                    if (useGradTint)
-                                        BlitAlphaOver(screenTex, tex, r, uv, l.tintGradient, l.tintGradientDirection, layerClip, l.preserveAlpha);
-                                    else
-                                        BlitAlphaOver(screenTex, tex, r, uv, l.tint, layerClip, l.preserveAlpha);
-                                }
-                                continue;
-                            }
-
-                            // Default / Texture
-                            if (l.texture == null) continue;
-                            bool useGradTintTex = l.useTintGradient && l.tintGradient != null;
-                            if (needsTransform)
-                                BlitLayerTransformed(screenTex, l.texture, null, l.tint, r, l.rotationDeg, l.repeatX, l.repeatY, l.repeatSpacingX, l.repeatSpacingY, layerClip,
-                                    useGradTintTex ? l.tintGradient : null, l.tintGradientDirection, l.preserveAlpha);
-                            else if (useGradTintTex)
-                                BlitAlphaOver(screenTex, l.texture, r, l.tintGradient, l.tintGradientDirection, layerClip, l.preserveAlpha);
-                            else
-                                BlitAlphaOver(screenTex, l.texture, r, l.tint, layerClip, l.preserveAlpha);
+                            PaintLayer(screenTex, l, l.preserveAlpha);
                         }
                     }
 
@@ -397,6 +321,108 @@ namespace OTTLabs.UIBuilder.Editor
             if (!fileNameForClass.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
                 fileNameForClass += ".cs";
             var classNameForTemplates = Path.GetFileNameWithoutExtension(fileNameForClass);
+        }
+
+        /// <summary>True when a layer is turned or repeated. A Color Fill has no repeat, but it can hold values from an earlier source type.</summary>
+        internal static bool IsTransformed(OTTUIAtlasLayout.Layer l) =>
+            Mathf.Abs(l.rotationDeg) > 0.001f ||
+            (l.sourceType != OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill && (l.repeatX > 1 || l.repeatY > 1));
+
+        /// <summary>One layer alone on a transparent frame, painted like in the bake, for the preview of the layout window. The caller owns the texture.</summary>
+        internal static Texture2D RenderLayer(OTTUIAtlasLayout.Layer l, int frameWidth, int frameHeight)
+        {
+            var tex = new Texture2D(Mathf.Max(1, frameWidth), Mathf.Max(1, frameHeight), TextureFormat.RGBA32, false, false)
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            tex.SetPixels32(new Color32[tex.width * tex.height]);
+            PaintLayer(tex, l, false);
+            tex.Apply(false, false);
+            return tex;
+        }
+
+        private static void PaintLayer(Texture2D screenTex, OTTUIAtlasLayout.Layer l, bool preserveAlpha)
+        {
+            var r = l.rectPx;
+            if (r.width <= 0 || r.height <= 0) return;
+
+            bool needsTransform = IsTransformed(l);
+
+            if (l.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Text)
+            {
+                var ts = l.textSource;
+                if (ts == null) return;
+
+                bool useGradTint = l.useTintGradient && l.tintGradient != null;
+                var textTex = RenderTextTexture(ts, r.width, r.height, useGradTint ? (Color?)Color.white : null);
+                if (textTex != null)
+                {
+                    if (needsTransform)
+                        BlitLayerTransformed(screenTex, textTex, null, Color.white, r, l.rotationDeg, l.repeatX, l.repeatY, l.repeatSpacingX, l.repeatSpacingY, null,
+                            useGradTint ? l.tintGradient : null, l.tintGradientDirection, preserveAlpha);
+                    else if (useGradTint)
+                        BlitAlphaOver(screenTex, textTex, r, l.tintGradient, l.tintGradientDirection, null, preserveAlpha);
+                    else
+                        BlitAlphaOver(screenTex, textTex, r, null, preserveAlpha);
+                    UnityEngine.Object.DestroyImmediate(textTex);
+                }
+                return;
+            }
+
+            if (l.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.ColorFill)
+            {
+                var fillGradient = l.colorFillMode == OTTUIAtlasLayout.Layer.ColorFillMode.Gradient ? l.colorFillGradient : null;
+                if (Mathf.Abs(l.rotationDeg) > 0.001f)
+                    FillRotatedAlphaOver(screenTex, r, l.rotationDeg, l.solidColor, fillGradient, l.gradientDirection, preserveAlpha);
+                else if (fillGradient != null)
+                    FillGradientAlphaOver(screenTex, r, l.colorFillGradient, l.gradientDirection, preserveAlpha);
+                else
+                    FillAlphaOver(screenTex, r, l.solidColor, preserveAlpha);
+                return;
+            }
+
+            RectInt? layerClip = l.clipToRect ? (RectInt?)l.clipRectPx : null;
+
+            if (l.sourceType == OTTUIAtlasLayout.Layer.LayerSourceType.Sprite)
+            {
+                var spr = l.sprite;
+                if (spr == null || spr.texture == null) return;
+
+                bool useGradTint = l.useTintGradient && l.tintGradient != null;
+                if (needsTransform)
+                {
+                    BlitLayerTransformed(screenTex, spr.texture, spr, l.tint, r, l.rotationDeg, l.repeatX, l.repeatY, l.repeatSpacingX, l.repeatSpacingY, layerClip,
+                        useGradTint ? l.tintGradient : null, l.tintGradientDirection, preserveAlpha);
+                }
+                else
+                {
+                    var tex = spr.texture;
+                    var tr = spr.textureRect;
+                    var uv = new Rect(
+                        tr.x / tex.width,
+                        tr.y / tex.height,
+                        tr.width / tex.width,
+                        tr.height / tex.height
+                    );
+                    if (useGradTint)
+                        BlitAlphaOver(screenTex, tex, r, uv, l.tintGradient, l.tintGradientDirection, layerClip, preserveAlpha);
+                    else
+                        BlitAlphaOver(screenTex, tex, r, uv, l.tint, layerClip, preserveAlpha);
+                }
+                return;
+            }
+
+            // Default / Texture
+            if (l.texture == null) return;
+            bool useGradTintTex = l.useTintGradient && l.tintGradient != null;
+            if (needsTransform)
+                BlitLayerTransformed(screenTex, l.texture, null, l.tint, r, l.rotationDeg, l.repeatX, l.repeatY, l.repeatSpacingX, l.repeatSpacingY, layerClip,
+                    useGradTintTex ? l.tintGradient : null, l.tintGradientDirection, preserveAlpha);
+            else if (useGradTintTex)
+                BlitAlphaOver(screenTex, l.texture, r, l.tintGradient, l.tintGradientDirection, layerClip, preserveAlpha);
+            else
+                BlitAlphaOver(screenTex, l.texture, r, l.tint, layerClip, preserveAlpha);
         }
 
         public static void BakeScript(
@@ -811,10 +837,12 @@ namespace OTTLabs.UIBuilder.Editor
 
             // Fallback: derive from interactable name.
             // (Optionally prefix with screen to reduce collisions if you reuse names across screens.)
-            // Buttons, sliders and URL fields carry their value in the name, exactly like the canvas builder's event name.
+            // Buttons, sliders, scrollbars and URL fields carry their value in the name, exactly like the canvas builder's event name.
             string raw;
             if (it.type == OTTUIAtlasLayout.Interactable.InteractableType.Button ||
                 it.type == OTTUIAtlasLayout.Interactable.InteractableType.Slider ||
+                it.type == OTTUIAtlasLayout.Interactable.InteractableType.ScrollVertical ||
+                it.type == OTTUIAtlasLayout.Interactable.InteractableType.ScrollHorizontal ||
                 it.type == OTTUIAtlasLayout.Interactable.InteractableType.UrlInputField)
             {
                 raw = string.IsNullOrEmpty(it.value)
@@ -1386,16 +1414,15 @@ namespace OTTLabs.UIBuilder.Editor
                 var outAbsPath = Path.Combine(ToAbsolutePath(scriptFolderAssetPath), fileName).Replace('\\', '/');
                 var outAssetPath = CombineAssetPath(scriptFolderAssetPath, fileName);
 
-                // Self-heal is on only when the layout pins a canonical GUID.
-                var canonicalScriptGuid       = NormalizeGuid(layout.canonicalScriptGuid);
-                var canonicalProgramAssetGuid = NormalizeGuid(layout.canonicalProgramAssetGuid);
+                var canonicalScriptGuid = NormalizeGuid(layout.canonicalScriptGuid);
 
+                bool unchanged = File.Exists(outAbsPath) && File.ReadAllText(outAbsPath) == mainCode;
                 File.WriteAllText(outAbsPath, mainCode, Encoding.UTF8);
                 if (canonicalScriptGuid != null)
                     TryPinCanonicalControllerScriptGuid(outAbsPath, canonicalScriptGuid);
                 AssetDatabase.ImportAsset(outAssetPath);
-                if (canonicalScriptGuid != null || canonicalProgramAssetGuid != null)
-                    TryEnsureControllerProgramAsset(outAbsPath, outAssetPath, className, canonicalProgramAssetGuid);
+                bool newProgramAsset = EnsureControllerProgramAsset(outAssetPath, NormalizeGuid(layout.canonicalProgramAssetGuid));
+                if (newProgramAsset && unchanged) CompileUdonSharp();
 
                 Debug.Log($"{LogTag} Generated script: {outAssetPath}");
             }
@@ -1470,26 +1497,59 @@ namespace OTTLabs.UIBuilder.Editor
             Debug.Log($"{LogTag} Pinned canonical GUID for generated {Path.GetFileName(csAbsPath)} (prefab self-heal).");
         }
 
+        /// <summary>Script that an UdonSharpProgramAsset compiles, null when the asset has none or is of another type.</summary>
+        private static MonoScript ProgramAssetSource(UnityEngine.Object asset, out bool isProgramAsset)
+        {
+            var type = asset != null ? asset.GetType() : null;
+            isProgramAsset = type != null && type.FullName == "UdonSharp.UdonSharpProgramAsset";
+            return isProgramAsset ? type.GetField("sourceCsScript")?.GetValue(asset) as MonoScript : null;
+        }
+
         /// <summary>
-        /// Ensures an UdonSharpProgramAsset exists next to the generated controller script.
-        /// UdonSharp does not create program assets for scripts written via the filesystem, and
-        /// a release ZIP excludes the generated one, so the first bake after a fresh install must
-        /// create it - with the layout's canonical program asset GUID when one is configured, so
-        /// the prefab's programSource reference resolves.
+        /// Ensures that an UdonSharpProgramAsset exists for the generated controller script. UdonSharp creates none for a
+        /// script written via the filesystem, and a controller without one cannot be attached. An asset that already
+        /// belongs to the script is kept wherever it is. A new one gets the layout's canonical program asset GUID when one
+        /// is configured, so the programSource reference of a shipping prefab resolves.
         /// Must run AFTER the .cs has been imported (its GUID must be queryable).
         /// </summary>
-        private static void TryEnsureControllerProgramAsset(string csAbsPath, string csAssetPath, string className, string canonicalProgramAssetGuid)
+        /// <returns>True when the script got a program asset that UdonSharp has not compiled it into yet.</returns>
+        private static bool EnsureControllerProgramAsset(string csAssetPath, string canonicalProgramAssetGuid)
         {
-            var assetAbsPath = csAbsPath.Substring(0, csAbsPath.Length - 3) + ".asset";
-            if (File.Exists(assetAbsPath))
-                return; // program asset already exists (source project or repeated bake)
-
             var csGuid = AssetDatabase.AssetPathToGUID(csAssetPath);
-            if (string.IsNullOrEmpty(csGuid))
+            var script = AssetDatabase.LoadAssetAtPath<MonoScript>(csAssetPath);
+            if (string.IsNullOrEmpty(csGuid) || script == null)
             {
                 Debug.LogWarning($"{LogTag} Could not resolve GUID of the generated script; skipping program asset creation.");
-                return;
+                return false;
             }
+
+            var stem = csAssetPath.Substring(0, csAssetPath.Length - 3);
+            var assetPath = stem + ".asset";
+            bool nameTaken = File.Exists(ToAbsolutePath(assetPath));
+            if (nameTaken)
+            {
+                var neighbour = AssetDatabase.LoadMainAssetAtPath(assetPath);
+                var source = ProgramAssetSource(neighbour, out bool isProgramAsset);
+                if (isProgramAsset && source == null)
+                {
+                    // Its script was deleted and is generated again under a new GUID.
+                    var so = new SerializedObject(neighbour);
+                    so.FindProperty("sourceCsScript").objectReferenceValue = script;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    AssetDatabase.SaveAssetIfDirty(neighbour);
+                    return true;
+                }
+                if (source == script) return false;
+            }
+
+            // UdonSharp allows one program asset per script, so one that was moved or created by hand counts as well.
+            foreach (var guid in AssetDatabase.FindAssets("t:UdonSharpProgramAsset"))
+                if (ProgramAssetSource(AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid)), out _) == script)
+                    return false;
+
+            // Another asset can have the script's name, for example the layout itself.
+            if (nameTaken) assetPath = AssetDatabase.GenerateUniqueAssetPath(stem + " Program.asset");
+            var assetAbsPath = ToAbsolutePath(assetPath);
 
             File.WriteAllText(assetAbsPath,
                 "%YAML 1.1\n" +
@@ -1504,7 +1564,7 @@ namespace OTTLabs.UIBuilder.Editor
                 "  m_Enabled: 1\n" +
                 "  m_EditorHideFlags: 0\n" +
                 $"  m_Script: {{fileID: 11500000, guid: {UDONSHARP_PROGRAM_ASSET_SCRIPT_GUID}, type: 3}}\n" +
-                $"  m_Name: {className}\n" +
+                $"  m_Name: {Path.GetFileNameWithoutExtension(assetPath)}\n" +
                 "  m_EditorClassIdentifier:\n" +
                 "  serializedUdonProgramAsset: {fileID: 0}\n" +
                 "  udonAssembly:\n" +
@@ -1551,9 +1611,22 @@ namespace OTTLabs.UIBuilder.Editor
                 }
             }
 
-            var assetAssetPath = csAssetPath.Substring(0, csAssetPath.Length - 3) + ".asset";
-            AssetDatabase.ImportAsset(assetAssetPath);
-            Debug.Log($"{LogTag} Created UdonSharp program asset: {assetAssetPath} (prefab self-heal).");
+            AssetDatabase.ImportAsset(assetPath);
+            Debug.Log($"{LogTag} Created UdonSharp program asset: {assetPath}");
+            return true;
+        }
+
+        /// <summary>
+        /// Compiles the U# scripts. UdonSharp does this by itself for a script that changed, but not when only its program
+        /// asset is new, and a controller with an empty program does nothing in play mode.
+        /// </summary>
+        private static void CompileUdonSharp()
+        {
+            var compile = AppDomain.CurrentDomain.GetAssemblies()
+                .Select(a => a.GetType("UdonSharp.Compiler.UdonSharpCompilerV1", throwOnError: false))
+                .FirstOrDefault(t => t != null)?.GetMethod("CompileSync");
+            if (compile != null) compile.Invoke(null, new object[compile.GetParameters().Length]);
+            else Debug.LogWarning($"{LogTag} Could not start the UdonSharp compiler. Select the program asset of the controller and compile all programs there.");
         }
 
         // -------------------- Helpers --------------------
@@ -1815,6 +1888,12 @@ namespace OTTLabs.UIBuilder.Editor
             float nx = w > 1 ? x / (float)(w - 1) : 0f;
             // Texture y=0 is the bottom row; flip so ny=0 means top (matching the preview/GUI convention).
             float ny = h > 1 ? 1f - y / (float)(h - 1) : 0f;
+            return GradientT(nx, ny, dir);
+        }
+
+        /// <summary>Position in the gradient at a point of the rect: x from the left, y from the top, both 0 to 1.</summary>
+        private static float GradientT(float nx, float ny, OTTUIAtlasLayout.Layer.GradientDirection dir)
+        {
             switch (dir)
             {
                 case OTTUIAtlasLayout.Layer.GradientDirection.Horizontal:   return nx;
@@ -1889,6 +1968,59 @@ namespace OTTLabs.UIBuilder.Editor
                         (byte)((sc.b * sa + (d.b / 255f) * da2 * (1f - sa)) / oa2 * 255f),
                         (byte)(oa2 * 255f)
                     );
+                }
+            }
+
+            dst.SetPixels32(dstPx);
+        }
+
+        /// <summary>How far a rect sticks out of its own place on each side when it is turned around its center.</summary>
+        private static Vector2Int TurnedMargin(int width, int height, float cos, float sin)
+        {
+            float w = Mathf.Abs(cos) * width + Mathf.Abs(sin) * height, h = Mathf.Abs(sin) * width + Mathf.Abs(cos) * height;
+            return new Vector2Int(Mathf.Max(0, Mathf.CeilToInt((w - width) * 0.5f)), Mathf.Max(0, Mathf.CeilToInt((h - height) * 0.5f)));
+        }
+
+        /// <summary>
+        /// Fills the rect with a color or gradient, turned clockwise around the center of the rect. The slanted edges are
+        /// smoothed over one pixel.
+        /// </summary>
+        private static void FillRotatedAlphaOver(Texture2D dst, RectInt r, float rotationDeg, Color color, Gradient gradient,
+                                                 OTTUIAtlasLayout.Layer.GradientDirection direction, bool preserveAlpha)
+        {
+            if (dst == null || r.width <= 0 || r.height <= 0) return;
+
+            var dstPx = dst.GetPixels32();
+            float cosA = Mathf.Cos(rotationDeg * Mathf.Deg2Rad), sinA = Mathf.Sin(rotationDeg * Mathf.Deg2Rad);
+            float halfW = r.width * 0.5f, halfH = r.height * 0.5f;
+
+            var outside = TurnedMargin(r.width, r.height, cosA, sinA);
+            for (int y = Mathf.Max(-outside.y, -r.y); y < r.height + outside.y && r.y + y < dst.height; y++)
+            {
+                for (int x = Mathf.Max(-outside.x, -r.x); x < r.width + outside.x && r.x + x < dst.width; x++)
+                {
+                    // The pixel's place in the unturned rect, from its center, y up.
+                    float px = x + 0.5f - halfW, py = y + 0.5f - halfH;
+                    float ux = cosA * px - sinA * py;
+                    float uy = sinA * px + cosA * py;
+
+                    float coverage = Mathf.Clamp01(halfW - Mathf.Abs(ux) + 0.5f) * Mathf.Clamp01(halfH - Mathf.Abs(uy) + 0.5f);
+                    if (coverage <= 0f) continue;
+
+                    Color s = gradient != null
+                        ? gradient.Evaluate(GradientT(Mathf.Clamp01(ux / r.width + 0.5f), Mathf.Clamp01(0.5f - uy / r.height), direction))
+                        : color;
+                    float sa = s.a * coverage;
+                    if (sa <= 0f) continue;
+
+                    int di = r.x + x + (r.y + y) * dst.width;
+                    Color d = dstPx[di];
+                    if (preserveAlpha && d.a <= 0f) continue;
+
+                    float oa = sa + d.a * (1f - sa);
+                    Color o = (s * sa + d * (d.a * (1f - sa))) / oa;
+                    o.a = preserveAlpha ? d.a : oa;
+                    dstPx[di] = o;
                 }
             }
 
@@ -2555,7 +2687,8 @@ private static string ToAbsolutePath(string pathOrAssetPath)
         }
 
         /// <summary>
-        /// Alpha-blits a source texture into dst with optional rotation (around each tile center) and x/y repeat tiling.
+        /// Alpha-blits a source texture into dst with optional rotation (around each tile center) and x/y repeat tiling. A single
+        /// turned layer is painted whole, a repeated one is cut off at the edges of each cell.
         /// When sprite is non-null, samples the sprite's UV region from sprite.texture instead of srcTex.
         /// </summary>
         private static void BlitLayerTransformed(
@@ -2621,6 +2754,8 @@ private static string ToAbsolutePath(string pathOrAssetPath)
                 spacingY = Mathf.Max(0, spacingY);
                 float tileW = (dstRect.width  - (repeatX - 1) * spacingX) / (float)repeatX;
                 float tileH = (dstRect.height - (repeatY - 1) * spacingY) / (float)repeatY;
+                bool whole = doRotation && repeatX == 1 && repeatY == 1;
+                var outside = whole ? TurnedMargin(dstRect.width, dstRect.height, cosA, sinA) : Vector2Int.zero;
 
                 for (int iy = 0; iy < repeatY; iy++)
                 {
@@ -2631,13 +2766,14 @@ private static string ToAbsolutePath(string pathOrAssetPath)
                         int tw  = Mathf.RoundToInt(tileW);
                         int th  = Mathf.RoundToInt(tileH);
                         if (tw <= 0 || th <= 0) continue;
+                        float aspect = tw / (float)th;    // the turn happens in pixels, the coordinates below are shares of the tile
 
-                        for (int py = 0; py < th; py++)
+                        for (int py = -outside.y; py < th + outside.y; py++)
                         {
                             int dstY = ty0 + py;
                             if (dstY < 0 || dstY >= dstH) continue;
 
-                            for (int px = 0; px < tw; px++)
+                            for (int px = -outside.x; px < tw + outside.x; px++)
                             {
                                 int dstX = tx0 + px;
                                 if (dstX < 0 || dstX >= dstW) continue;
@@ -2649,8 +2785,8 @@ private static string ToAbsolutePath(string pathOrAssetPath)
 
                                 if (doRotation)
                                 {
-                                    float rx = cosA * nx - sinA * ny;
-                                    float ry = sinA * nx + cosA * ny;
+                                    float rx = cosA * nx - sinA * ny / aspect;
+                                    float ry = sinA * nx * aspect + cosA * ny;
                                     nx = rx;
                                     ny = ry;
                                 }
@@ -2666,7 +2802,7 @@ private static string ToAbsolutePath(string pathOrAssetPath)
 
                                 var s  = srcPx[sx + sy * srcW];
                                 Color tc = tintGradient != null
-                                    ? tintGradient.Evaluate(ComputeGradientT(dstX - dstRect.x, dstY - dstRect.y, dstRect.width, dstRect.height, tintGradientDir))
+                                    ? tintGradient.Evaluate(whole ? GradientT(u, 1f - v, tintGradientDir) : ComputeGradientT(dstX - dstRect.x, dstY - dstRect.y, dstRect.width, dstRect.height, tintGradientDir))
                                     : tint;
                                 float sr = (s.r / 255f) * tc.r;
                                 float sg = (s.g / 255f) * tc.g;
